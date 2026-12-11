@@ -4,10 +4,11 @@ import io
 from types import SimpleNamespace
 
 import pymupdf
+import pytest
 from openpyxl import load_workbook
 
 from backend.documents import extract, template
-from backend.finance import validate
+from backend.finance import ReportingPeriod, validate
 from shared.features import MINIMAL
 
 
@@ -65,3 +66,18 @@ def test_negative_equity_and_loss_with_valid_accounting():
     assert zero["errors"] == [
         "current_ratio: the denominator must be nonzero and the ratio finite."
     ]
+
+
+
+def test_reporting_period_requires_annual_length_before_persistence():
+    base = {
+        "period_start": "2025-01-01",
+        "period_end": "2025-12-31",
+        "reporting_date": "2026-01-12",
+        "currency": "EGP",
+    }
+    assert ReportingPeriod.model_validate(base).period_end.isoformat() == "2025-12-31"
+    with pytest.raises(ValueError, match="complete annual financial reporting period"):
+        ReportingPeriod.model_validate(base | {"period_end": "2025-06-30"})
+    with pytest.raises(ValueError, match="complete annual financial reporting period"):
+        ReportingPeriod.model_validate(base | {"period_start": "2025-02-01"})
