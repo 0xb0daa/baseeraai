@@ -597,7 +597,7 @@ class _CompanyPageState extends ConsumerState<CompanyPage> {
               if (latest['input_method'] is String)
                 ListTile(dense: true, title: const Text('Input'), trailing: Text(latest['input_method'] as String)),
                 ...(((object(latest['snapshot'] ?? const {})['warnings'] as List?) ?? const []).map(
-                  (item) => Notice('$item'),
+                  (item) => Notice('$item', warning: true),
                 )),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -647,7 +647,10 @@ class _CompanyPageState extends ConsumerState<CompanyPage> {
                 risk: true,
                   threshold: object(latest?['snapshot'] ?? const {})['threshold'] as num?,
               ),
-                const Wrap(spacing: 18, children: [Text('● Higher than threshold', style: TextStyle(color: rust)), Text('● At or below threshold', style: TextStyle(color: teal))]),
+                Wrap(spacing: 18, children: [
+                  Text('● Higher than threshold', style: TextStyle(color: Theme.of(context).colorScheme.tertiary)),
+                  Text('● At or below threshold', style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                ]),
             ],
           ),
           if (latest?['explanation'] is Map && object(latest?['explanation'])['contributions'] is List)
@@ -770,9 +773,21 @@ class ResearchPage extends ConsumerStatefulWidget {
 }
 
 class _ResearchPageState extends ConsumerState<ResearchPage> {
-  late Future<dynamic> data = ref.read(apiProvider).get('/model/metrics');
+  late Future<dynamic> data = load();
   String plot = 'pr';
   int? comparisonIndex;
+
+  Future<dynamic> load() async {
+    final api = ref.read(apiProvider);
+    final research = await api.get('/model/metrics');
+    dynamic modelInfo;
+    try {
+      modelInfo = await api.get('/model/info');
+    } catch (_) {
+      modelInfo = null;
+    }
+    return {'research': research, 'modelInfo': modelInfo};
+  }
 
   @override
   Widget build(BuildContext context) => PageFrame(
@@ -782,10 +797,13 @@ class _ResearchPageState extends ConsumerState<ResearchPage> {
     children: [
       Remote(
         future: data,
-        retry: () =>
-            setState(() => data = ref.read(apiProvider).get('/model/metrics')),
+        retry: () => setState(() => data = load()),
         builder: (result) {
-          final research = object(result);
+          final page = object(result);
+          final research = object(page['research']);
+          final modelInfo = page['modelInfo'] is Map
+              ? object(page['modelInfo'])
+              : <String, dynamic>{};
           final candidates = objects(research['candidates']);
           final winners = candidates.where((r) => r['selected'] == true).toList();
           final compared = candidates.where((row) => row['curves'] is Map).toList();
@@ -831,13 +849,29 @@ class _ResearchPageState extends ConsumerState<ResearchPage> {
                 .toList();
           }
           final points = curvePoints(plot);
-          final dataset = objects(research['datasets']).where((r) => r['country'] == winner['country']).firstOrNull;
           final roc = metrics['roc_auc'];
           final averagePrecision = metrics['average_precision'];
-          final threshold = winner['threshold'];
-          final horizon = dataset?['horizon'];
-          final globalShap = object(winner['global_shap'] ?? const {});
+          final threshold = candidate['threshold'] ??
+              (candidate['selected'] == true ? modelInfo['threshold'] : null);
+          final horizon = candidate['horizon'] ??
+              (candidate['selected'] == true ? modelInfo['horizon'] : null);
+          final globalShap = object(candidate['global_shap'] ?? const {});
           final globalShapMax = globalShap.values.whereType<num>().fold<double>(0, (max, value) => value.abs() > max ? value.abs().toDouble() : max);
+          final datasets = objects(research['datasets']);
+          final confusion = metrics['confusion_matrix'] is List
+              ? metrics['confusion_matrix'] as List
+              : const [];
+          final interval = candidate['average_precision_ci95_stratified'] is List
+              ? candidate['average_precision_ci95_stratified'] as List
+              : const [];
+          Widget matrixCell(String value, {bool heading = false}) => Padding(
+            padding: const EdgeInsets.all(9),
+            child: Text(
+              value,
+              textAlign: TextAlign.center,
+              style: heading ? Theme.of(context).textTheme.labelMedium : null,
+            ),
+          );
           Widget chartCard(String title, String key) => Expanded(child: Panel(title: title, children: [MetricChart(points: curvePoints(key), bounds: (0, 1))]));
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -852,11 +886,31 @@ class _ResearchPageState extends ConsumerState<ResearchPage> {
               Panel(
                 title: 'Dataset inventory',
                 children: [
-                  for (final row in objects(research['datasets']))
-                    ListTile(
-                      title: Text(row['path'] as String),
-                      subtitle: Text(
-                        '${row['rows']} rows · ${row['positive']} bankruptcy outcomes · ${row['predictors']} predictors',
+                  if (datasets.isEmpty)
+                    const Text('Dataset inventory is unavailable.'),
+                  if (datasets.isNotEmpty)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: DataTable(
+                        columns: const [
+                          DataColumn(label: Text('Dataset')),
+                          DataColumn(label: Text('Country')),
+                          DataColumn(label: Text('Horizon')),
+                          DataColumn(label: Text('Rows')),
+                          DataColumn(label: Text('Predictors')),
+                          DataColumn(label: Text('Positive outcomes')),
+                        ],
+                        rows: [
+                          for (final row in datasets)
+                            DataRow(cells: [
+                              DataCell(Text('${row['path'] ?? 'Unavailable'}')),
+                              DataCell(Text('${row['country'] ?? 'Unavailable'}')),
+                              DataCell(Text(row['horizon'] == null ? 'Unavailable' : '${row['horizon']} years')),
+                              DataCell(Text('${row['rows'] ?? 'Unavailable'}')),
+                              DataCell(Text('${row['predictors'] ?? 'Unavailable'}')),
+                              DataCell(Text('${row['positive'] ?? 'Unavailable'}')),
+                            ]),
+                        ],
                       ),
                     ),
                 ],
@@ -910,7 +964,7 @@ class _ResearchPageState extends ConsumerState<ResearchPage> {
                 title: 'Selected model and explanation',
                 children: [
                   Text(
-                    '${winner['algorithm']} · ${winner['configuration']} · ${winner['calibration']} calibration',
+                    '${candidate['algorithm'] ?? 'Unknown model'} · ${candidate['configuration'] ?? 'Configuration unavailable'} · ${candidate['calibration'] ?? 'Unavailable'} calibration',
                   ),
                   DropdownButton<int>(
                     value: selected,
@@ -927,13 +981,26 @@ class _ResearchPageState extends ConsumerState<ResearchPage> {
                     onChanged: (value) =>
                         setState(() => comparisonIndex = value),
                   ),
-                  if (metrics['confusion_matrix'] is List)
-                    Center(child: Table(defaultColumnWidth: const FixedColumnWidth(100), border: TableBorder.all(color: Theme.of(context).colorScheme.outlineVariant), children: [
-                      for (final row in metrics['confusion_matrix'] as List)
-                        TableRow(children: [for (final cell in row as List) Padding(padding: const EdgeInsets.all(12), child: Text('$cell', textAlign: TextAlign.center))]),
-                    ])),
+                  if (confusion.length == 2 &&
+                      confusion.every((row) => row is List && row.length == 2))
+                    Table(
+                      border: TableBorder.all(color: Theme.of(context).colorScheme.outlineVariant),
+                      children: [
+                        TableRow(children: [
+                          matrixCell(''),
+                          matrixCell('Predicted negative', heading: true),
+                          matrixCell('Predicted positive', heading: true),
+                        ]),
+                        for (var row = 0; row < 2; row++)
+                          TableRow(children: [
+                            matrixCell(row == 0 ? 'Actual negative' : 'Actual positive', heading: true),
+                            for (final value in confusion[row] as List)
+                              matrixCell('$value'),
+                          ]),
+                      ],
+                    ),
                   Text(
-                    'Average precision 95% interval · ${((winner['average_precision_ci95_stratified'] as List?) ?? const []).map(number).join(' to ')}',
+                    'Average precision 95% interval · ${interval.map(number).join(' to ')}',
                   ),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final entry in {'Precision': metrics['precision'], 'Recall': metrics['recall'], 'Specificity': metrics['specificity'], 'Brier score': metrics['brier']}.entries)

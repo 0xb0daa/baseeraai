@@ -276,7 +276,7 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
               errorText: _fieldError(field['id'] as String),
             ),
             onChanged: (_) {
-              if (confirmed) setState(() => confirmed = false);
+              setState(() => confirmed = false);
             },
           ),
         ),
@@ -309,7 +309,7 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
             controller: inputs[field['id']]!, enabled: !busy,
             keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
             decoration: InputDecoration(labelText: '${field['label']}', helperText: field['description'] as String?, errorText: _fieldError(field['id'] as String)),
-            onChanged: (_) { if (confirmed) setState(() => confirmed = false); },
+            onChanged: (_) => setState(() => confirmed = false),
           )),
       ],
     ),
@@ -355,7 +355,7 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
               Row(children: [for (var i = 0; i < titles.length; i++) Expanded(child: Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(height: 4, decoration: BoxDecoration(color: i <= step ? teal : Theme.of(context).colorScheme.outlineVariant, borderRadius: BorderRadius.circular(4))),
+                  Container(height: 4, decoration: BoxDecoration(color: i <= step ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant, borderRadius: BorderRadius.circular(4))),
                   const SizedBox(height: 7),
                   Text(titles[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: i == step ? FontWeight.w700 : FontWeight.w400, color: i == step ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                 ]),
@@ -389,7 +389,7 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
                 ])
                   Card(
                     color: method == item.$1 ? Theme.of(context).colorScheme.primaryContainer : Theme.of(context).colorScheme.surface,
-                    shape: RoundedRectangleBorder(side: BorderSide(color: method == item.$1 ? teal : Theme.of(context).colorScheme.outlineVariant), borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(side: BorderSide(color: method == item.$1 ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant), borderRadius: BorderRadius.circular(10)),
                     child: RadioListTile<String>(
                       value: item.$1, groupValue: method, title: Text(item.$2), subtitle: Text(item.$3),
                       onChanged: busy ? null : (value) => setState(() {
@@ -497,7 +497,7 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
 
   Widget _checkLine(String label, bool passed) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(children: [Icon(passed ? Icons.check_circle_outline : Icons.radio_button_unchecked, color: passed ? teal : muted, size: 19), const SizedBox(width: 8), Expanded(child: Text(label))]),
+    child: Row(children: [Icon(passed ? Icons.check_circle_outline : Icons.radio_button_unchecked, color: passed ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant, size: 19), const SizedBox(width: 8), Expanded(child: Text(label))]),
   );
 }
 

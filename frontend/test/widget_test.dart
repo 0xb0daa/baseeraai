@@ -99,6 +99,64 @@ void main() {
     expect(human('total_assets'), 'total assets');
   });
 
+  testWidgets('period preview renders the calculated period length', (
+    tester,
+  ) async {
+    final days = periodLengthDays('2025-01-01', '2025-12-31');
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: Text('Period length: $days days')),
+    ));
+    expect(find.text('Period length: 364 days'), findsOneWidget);
+  });
+
+  testWidgets('client validation checks render their actual results', (
+    tester,
+  ) async {
+    const values = {
+      'total_assets': 1000,
+      'total_liabilities': 600,
+      'equity': 398,
+    };
+    final balanced = accountingIdentityMatches(values, unitMultiplier: 1);
+    final allRequired = requiredAccountsPresent(
+      values,
+      ['total_assets', 'total_liabilities', 'equity'],
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Column(children: [
+          Text('Accounting identity: ${balanced ? 'Pass' : 'Check'}'),
+          Text('Mandatory accounts: ${allRequired ? 'Pass' : 'Check'}'),
+        ]),
+      ),
+    ));
+    expect(find.text('Accounting identity: Pass'), findsOneWidget);
+    expect(find.text('Mandatory accounts: Pass'), findsOneWidget);
+  });
+
+  testWidgets('history compatibility is reflected in the comparison notice', (
+    tester,
+  ) async {
+    final older = {
+      'model_id': 'model-1',
+      'period': {'currency': 'EGP', 'basis': 'standalone'},
+    };
+    final newer = {
+      'model_id': 'model-1',
+      'period': {'currency': 'USD', 'basis': 'standalone'},
+    };
+    final compatible = historyAssessmentsCompatible(older, newer);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Notice(
+          compatible ? 'Comparison compatible.' : 'Comparison is incompatible.',
+          warning: !compatible,
+        ),
+      ),
+    ));
+    expect(find.text('Comparison is incompatible.'), findsOneWidget);
+  });
+
   testWidgets('sign-in validation, company navigation and empty history', (
     tester,
   ) async {
@@ -190,5 +248,19 @@ void main() {
     }
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
+  });
+
+  testWidgets('company rows render when the API omits size', (tester) async {
+    final api = MockApi();
+    addTearDown(api.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiProvider.overrideWithValue(api)],
+        child: const MaterialApp(home: CompaniesPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Fictional Components'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

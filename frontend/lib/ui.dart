@@ -132,6 +132,7 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     elevation: 0,
+    color: Theme.of(context).colorScheme.surface,
     shape: RoundedRectangleBorder(
       side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       borderRadius: BorderRadius.circular(radiusPanel),
@@ -227,16 +228,16 @@ class RiskBadge extends StatelessWidget {
   const RiskBadge(this.category, {super.key});
   final String category;
   @override
-  Widget build(BuildContext context) => Chip(
-    avatar: Icon(
-      Icons.circle,
-      color: category == 'higher' ? rust : teal,
-      size: 12,
-    ),
-    label: Text(
-      category == 'higher' ? 'Higher predicted risk' : 'Lower predicted risk',
-    ),
-  );
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final riskColor = category == 'higher' ? colors.tertiary : colors.primary;
+    return Chip(
+      avatar: Icon(Icons.circle, color: riskColor, size: 12),
+      label: Text(
+        category == 'higher' ? 'Higher predicted risk' : 'Lower predicted risk',
+      ),
+    );
+  }
 }
 
 class ThresholdGauge extends StatelessWidget {
@@ -248,9 +249,10 @@ class ThresholdGauge extends StatelessWidget {
   Widget build(BuildContext context) {
     if (score == null) return const Text('Unavailable');
     final maxScore = score! > .5 ? score!.toDouble() : .5;
+    final colors = Theme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(height: 90, width: 300, child: CustomPaint(
-        painter: _GaugePainter(score: score!.toDouble(), threshold: threshold?.toDouble() ?? .5, max: maxScore, teal: teal, rust: rust, border: Theme.of(context).colorScheme.outlineVariant),
+        painter: _GaugePainter(score: score!.toDouble(), threshold: threshold?.toDouble() ?? .5, max: maxScore, teal: colors.primary, rust: colors.tertiary, border: colors.outlineVariant, marker: colors.onSurface),
       )),
       Text('Score ${number(score)}  ·  Decision threshold ${number(threshold)}'),
       if (score! > .5) const Text('The score exceeds the usual 0.5 scale; the gauge expands to include it.'),
@@ -259,12 +261,12 @@ class ThresholdGauge extends StatelessWidget {
 }
 
 class _GaugePainter extends CustomPainter {
-  _GaugePainter({required this.score, required this.threshold, required this.max, required this.teal, required this.rust, required this.border});
+  _GaugePainter({required this.score, required this.threshold, required this.max, required this.teal, required this.rust, required this.border, required this.marker});
   final double score, threshold, max;
-  final Color teal, rust, border;
+  final Color teal, rust, border, marker;
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(8, 8, size.width - 16, (size.height * 2) - 12);
+    final rect = Rect.fromLTWH(8, 8, size.width - 16, (size.height - 16) * 2);
     final start = 3.141592653589793;
     final sweep = 3.141592653589793;
     final base = Paint()..color = border..style = PaintingStyle.stroke..strokeWidth = 14..strokeCap = StrokeCap.round;
@@ -276,10 +278,17 @@ class _GaugePainter extends CustomPainter {
     canvas.drawArc(rect, start, sweep, false, base);
     canvas.drawArc(rect, start, sweep * (score / max).clamp(0, 1).toDouble(), false, progress);
     final x = rect.left + rect.width * (threshold / max).clamp(0, 1).toDouble();
-    canvas.drawLine(Offset(x, rect.top + rect.height / 2 - 7), Offset(x, rect.top + rect.height / 2 + 7), Paint()..color = navy..strokeWidth = 3);
+    canvas.drawLine(Offset(x, rect.top + rect.height / 2 - 7), Offset(x, rect.top + rect.height / 2 + 7), Paint()..color = marker..strokeWidth = 3);
   }
   @override
-  bool shouldRepaint(covariant _GaugePainter old) => score != old.score || threshold != old.threshold || max != old.max;
+  bool shouldRepaint(covariant _GaugePainter old) =>
+      score != old.score ||
+      threshold != old.threshold ||
+      max != old.max ||
+      teal != old.teal ||
+      rust != old.rust ||
+      border != old.border ||
+      marker != old.marker;
 }
 
 class DivergingBar extends StatelessWidget {
@@ -289,13 +298,14 @@ class DivergingBar extends StatelessWidget {
   final double maximum;
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final fraction = maximum == 0 ? 0.0 : value.abs() / maximum;
     return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
       Expanded(flex: 3, child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
       Expanded(flex: 5, child: SizedBox(height: 18, child: Row(children: [
-        Expanded(child: Align(alignment: Alignment.centerRight, child: FractionallySizedBox(widthFactor: value < 0 ? fraction : 0, child: Container(height: 10, color: teal)))),
+        Expanded(child: Align(alignment: Alignment.centerRight, child: FractionallySizedBox(widthFactor: value < 0 ? fraction : 0, child: Container(height: 10, color: colors.primary)))),
         Container(width: 1, height: 18, color: Theme.of(context).colorScheme.outlineVariant),
-        Expanded(child: Align(alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: value >= 0 ? fraction : 0, child: Container(height: 10, color: rust)))),
+        Expanded(child: Align(alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: value >= 0 ? fraction : 0, child: Container(height: 10, color: colors.tertiary)))),
       ]))),
       SizedBox(width: 74, child: Text(number(value), textAlign: TextAlign.right)),
     ]));
@@ -332,6 +342,7 @@ class MetricChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     if (points.length < 2) {
       return const Text(
         'At least two comparable reporting periods are needed.',
@@ -360,18 +371,19 @@ class MetricChart extends StatelessWidget {
                 ),
                 rightTitles: const AxisTitles(),
                 topTitles: const AxisTitles(),
-                bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 28, interval: points.length > 1 ? (points.last.x - points.first.x) : 1, getTitlesWidget: (value, meta) {
+                bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 32, interval: points.length > 1 ? ((points.last.x - points.first.x) / (points.length - 1).clamp(1, 4)).toDouble() : 1.0, getTitlesWidget: (value, meta) {
                   final date = DateTime.fromMillisecondsSinceEpoch((value * 86400000).round());
-                  return Padding(padding: const EdgeInsets.only(top: 6), child: Text('${date.year}', style: Theme.of(context).textTheme.labelSmall));
+                  final label = '${date.year}-${date.month.toString().padLeft(2, '0')}';
+                  return Padding(padding: const EdgeInsets.only(top: 6), child: Text(label, style: Theme.of(context).textTheme.labelSmall));
                 })),
               ),
-              extraLinesData: threshold == null ? const ExtraLinesData() : ExtraLinesData(horizontalLines: [HorizontalLine(y: threshold!, color: rust, strokeWidth: 1.5, dashArray: [5, 4])]),
+              extraLinesData: threshold == null ? const ExtraLinesData() : ExtraLinesData(horizontalLines: [HorizontalLine(y: threshold!, color: colors.tertiary, strokeWidth: 1.5, dashArray: [5, 4])]),
               lineBarsData: [
                 LineChartBarData(
                   spots: points,
-                  color: teal,
+                  color: colors.primary,
                   barWidth: 2.6,
-                  dotData: FlDotData(show: true, getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(radius: 4, color: threshold != null && spot.y > threshold! ? rust : teal, strokeWidth: 1, strokeColor: Colors.white)),
+                  dotData: FlDotData(show: true, getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(radius: 4, color: threshold != null && spot.y > threshold! ? colors.tertiary : colors.primary, strokeWidth: 1, strokeColor: colors.surface)),
                 ),
               ],
             ),
