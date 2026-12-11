@@ -518,6 +518,12 @@ class _ResultPageState extends ConsumerState<ResultPage> {
       final result = object(value);
       final snapshot = object(result['snapshot']);
       final company = object(snapshot['company']);
+      final validationDetails = snapshot['validation'] is Map
+          ? object(snapshot['validation'])
+          : <String, dynamic>{};
+      final modelDetails = snapshot['model'] is Map
+          ? object(snapshot['model'])
+          : <String, dynamic>{};
       final explanation = object(result['explanation']);
       final contributions = objects(explanation['contributions']);
       final benchmark = object(snapshot['benchmark']);
@@ -573,13 +579,13 @@ class _ResultPageState extends ConsumerState<ResultPage> {
           Panel(
             title: 'Validation and model provenance',
             children: [
-              Text('Validation status · ${object(snapshot['validation'])['valid'] == true ? 'Passed' : 'Not recorded'}'),
-              Text('Model version · ${object(snapshot['model'])['version'] ?? result['model_id']}'),
-              Text('Algorithm · ${object(snapshot['model'])['algorithm'] ?? 'Unavailable'}'),
-              Text('Research dataset · ${object(snapshot['model'])['dataset'] ?? 'Unavailable'}'),
-              Text('Prediction horizon · ${object(snapshot['model'])['horizon_years'] ?? snapshot['horizon_years'] ?? 'Unavailable'} year(s)'),
-              Text('Calibration · ${object(snapshot['model'])['calibration'] ?? 'Unavailable'}'),
-              Text('Features · ${(object(snapshot['model'])['features'] as List? ?? const []).join(', ')}'),
+              Text('Validation status · ${validationDetails['valid'] == true ? 'Passed' : 'Not recorded for this historical assessment'}'),
+              Text('Model version · ${modelDetails['version'] ?? result['model_id']}'),
+              Text('Algorithm · ${modelDetails['algorithm'] ?? 'Unavailable'}'),
+              Text('Research dataset · ${modelDetails['dataset'] ?? 'Unavailable'}'),
+              Text('Prediction horizon · ${modelDetails['horizon_years'] ?? snapshot['horizon_years'] ?? 'Unavailable'} year(s)'),
+              Text('Calibration · ${modelDetails['calibration'] ?? 'Unavailable'}'),
+              Text('Features · ${(modelDetails['features'] as List? ?? const []).join(', ')}'),
             ],
           ),
           Panel(
