@@ -187,6 +187,10 @@ def test_live_model_journey(client):
         },
     )
     assert history.json()["total"] == 1
+    history_item = history.json()["items"][0]
+    assert history_item["snapshot"]["validation"]["valid"] is True
+    assert history_item["snapshot"]["model"]["version"] == assessment["model_id"]
+    assert history_item["explanation"]["contributions"]
     assert (
         client.get(root + "/financial-trends", headers=headers).json()[0]["values"]["total_assets"]
         == 1e6
