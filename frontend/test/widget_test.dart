@@ -3,7 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sme_distress/api.dart';
 import 'package:sme_distress/main.dart';
+import 'package:sme_distress/pages.dart';
 import 'package:sme_distress/ui.dart';
+
+class EmptyResearchApi extends MockApi {
+  @override
+  Future<dynamic> get(String path, [Json? query]) async {
+    if (path == '/model/metrics') {
+      return {
+        'limitations': 'Research limitations are disclosed.',
+        'candidates': <Json>[],
+        'datasets': <Json>[],
+        'tuning': <Json>[],
+        'experiments': <String, dynamic>{},
+      };
+    }
+    return super.get(path, query);
+  }
+}
 
 class MockApi extends Api {
   MockApi() : super(baseUrl: 'http://localhost/api/v1');
@@ -116,5 +133,39 @@ void main() {
       find.text('At least two comparable reporting periods are needed.'),
       findsOneWidget,
     );
+  });
+  
+  testWidgets('research page explains empty model results without crashing', (
+    tester,
+  ) async {
+    final api = EmptyResearchApi();
+    addTearDown(api.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiProvider.overrideWithValue(api)],
+        child: const MaterialApp(home: ResearchPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Research results are not available. No selected model or comparison data was returned.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('sign-in page stays within common responsive widths', (
+    tester,
+  ) async {
+    for (final width in [360.0, 390.0, 430.0, 768.0, 880.0, 1024.0, 1280.0, 1440.0, 1920.0]) {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pumpWidget(const MaterialApp(home: AuthPage()));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'Width $width');
+    }
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
   });
 }
