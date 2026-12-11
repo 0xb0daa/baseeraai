@@ -1,0 +1,16 @@
+.venv/
+.uv-cache/
+.python/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
+*.sqlite*
+local/
+.dart_tool/
+frontend/.flutter-plugins-dependencies
+build/
+flutter-sdk/
+ml/results/cleaned/
+*.log
+tmp/

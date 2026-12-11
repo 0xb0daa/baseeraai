@@ -1,0 +1,573 @@
+[
+  {
+    "feature": "current_ratio",
+    "label": "Current ratio",
+    "numerator": [
+      "current_assets"
+    ],
+    "denominator": "current_liabilities",
+    "polish": "current_assets_to_st_liabilities",
+    "taiwan": "Current Ratio",
+    "formula": "(current_assets) / current_liabilities",
+    "inputs": [
+      "current_assets",
+      "current_liabilities"
+    ],
+    "statement_sections": [
+      "Balance sheet"
+    ],
+    "interpretation": "Current ratio",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "quick_ratio",
+    "label": "Quick ratio",
+    "numerator": [
+      "current_assets",
+      "inventory"
+    ],
+    "denominator": "current_liabilities",
+    "polish": "ca_minus_inv_to_stl",
+    "taiwan": "Quick Ratio",
+    "formula": "(current_assets - inventory) / current_liabilities",
+    "inputs": [
+      "current_assets",
+      "current_liabilities",
+      "inventory"
+    ],
+    "statement_sections": [
+      "Balance sheet"
+    ],
+    "interpretation": "Quick ratio",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "working_capital_ratio",
+    "label": "Working capital to assets",
+    "numerator": [
+      "current_assets",
+      "current_liabilities"
+    ],
+    "denominator": "total_assets",
+    "polish": "working_capital_to_total_assets",
+    "taiwan": "Working Capital to Total Assets",
+    "formula": "(current_assets - current_liabilities) / total_assets",
+    "inputs": [
+      "current_assets",
+      "current_liabilities",
+      "total_assets"
+    ],
+    "statement_sections": [
+      "Balance sheet"
+    ],
+    "interpretation": "Working capital to assets",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "cash_ratio",
+    "label": "Cash ratio",
+    "numerator": [
+      "cash"
+    ],
+    "denominator": "current_liabilities",
+    "polish": null,
+    "taiwan": "Cash/Current Liability",
+    "formula": "(cash) / current_liabilities",
+    "inputs": [
+      "cash",
+      "current_liabilities"
+    ],
+    "statement_sections": [
+      "Balance sheet"
+    ],
+    "interpretation": "Cash ratio",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "liabilities_assets",
+    "label": "Liabilities to assets",
+    "numerator": [
+      "total_liabilities"
+    ],
+    "denominator": "total_assets",
+    "polish": "total_liabilities_to_total_assets",
+    "taiwan": "Debt ratio %",
+    "formula": "(total_liabilities) / total_assets",
+    "inputs": [
+      "total_assets",
+      "total_liabilities"
+    ],
+    "statement_sections": [
+      "Balance sheet"
+    ],
+    "interpretation": "Liabilities to assets",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "liabilities_equity",
+    "label": "Liabilities to equity",
+    "numerator": [
+      "total_liabilities"
+    ],
+    "denominator": "equity",
+    "polish": null,
+    "taiwan": "Liability to Equity",
+    "formula": "(total_liabilities) / equity",
+    "inputs": [
+      "equity",
+      "total_liabilities"
+    ],
+    "statement_sections": [
+      "Balance sheet"
+    ],
+    "interpretation": "Liabilities to equity",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "equity_ratio",
+    "label": "Equity to assets",
+    "numerator": [
+      "equity"
+    ],
+    "denominator": "total_assets",
+    "polish": "equity_to_total_assets",
+    "taiwan": "Net worth/Assets",
+    "formula": "(equity) / total_assets",
+    "inputs": [
+      "equity",
+      "total_assets"
+    ],
+    "statement_sections": [
+      "Balance sheet"
+    ],
+    "interpretation": "Equity to assets",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "equity_liabilities",
+    "label": "Book equity to liabilities",
+    "numerator": [
+      "equity"
+    ],
+    "denominator": "total_liabilities",
+    "polish": "book_equity_to_total_liabilities",
+    "taiwan": "Equity to Liability",
+    "formula": "(equity) / total_liabilities",
+    "inputs": [
+      "equity",
+      "total_liabilities"
+    ],
+    "statement_sections": [
+      "Balance sheet"
+    ],
+    "interpretation": "Book equity to liabilities",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "roa",
+    "label": "Return on assets",
+    "numerator": [
+      "net_income"
+    ],
+    "denominator": "total_assets",
+    "polish": "net_profit_to_total_assets",
+    "taiwan": "Net Income to Total Assets",
+    "formula": "(net_income) / total_assets",
+    "inputs": [
+      "net_income",
+      "total_assets"
+    ],
+    "statement_sections": [
+      "Balance sheet",
+      "Income statement"
+    ],
+    "interpretation": "Return on assets",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "roe",
+    "label": "Return on equity",
+    "numerator": [
+      "net_income"
+    ],
+    "denominator": "equity",
+    "polish": null,
+    "taiwan": "Net Income to Stockholder's Equity",
+    "formula": "(net_income) / equity",
+    "inputs": [
+      "equity",
+      "net_income"
+    ],
+    "statement_sections": [
+      "Balance sheet",
+      "Income statement"
+    ],
+    "interpretation": "Return on equity",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "net_margin",
+    "label": "Net profit margin",
+    "numerator": [
+      "net_income"
+    ],
+    "denominator": "sales",
+    "polish": "net_profit_margin",
+    "taiwan": "After-tax net Interest Rate",
+    "formula": "(net_income) / sales",
+    "inputs": [
+      "net_income",
+      "sales"
+    ],
+    "statement_sections": [
+      "Income statement"
+    ],
+    "interpretation": "Net profit margin",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "gross_margin",
+    "label": "Gross profit margin",
+    "numerator": [
+      "gross_profit"
+    ],
+    "denominator": "sales",
+    "polish": "gross_profit_margin",
+    "taiwan": "Gross Profit to Sales",
+    "formula": "(gross_profit) / sales",
+    "inputs": [
+      "gross_profit",
+      "sales"
+    ],
+    "statement_sections": [
+      "Income statement"
+    ],
+    "interpretation": "Gross profit margin",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "operating_margin",
+    "label": "Operating profit margin",
+    "numerator": [
+      "operating_income"
+    ],
+    "denominator": "sales",
+    "polish": "operating_profit_margin",
+    "taiwan": "Operating Profit Rate",
+    "formula": "(operating_income) / sales",
+    "inputs": [
+      "operating_income",
+      "sales"
+    ],
+    "statement_sections": [
+      "Income statement"
+    ],
+    "interpretation": "Operating profit margin",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "ebit_assets",
+    "label": "EBIT to assets",
+    "numerator": [
+      "ebit"
+    ],
+    "denominator": "total_assets",
+    "polish": "ebit_to_total_assets",
+    "taiwan": null,
+    "formula": "(ebit) / total_assets",
+    "inputs": [
+      "ebit",
+      "total_assets"
+    ],
+    "statement_sections": [
+      "Balance sheet",
+      "Income statement"
+    ],
+    "interpretation": "EBIT to assets",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "unknown",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "asset_turnover",
+    "label": "Asset turnover",
+    "numerator": [
+      "sales"
+    ],
+    "denominator": "total_assets",
+    "polish": "sales_to_total_assets",
+    "taiwan": "Total Asset Turnover",
+    "formula": "(sales) / total_assets",
+    "inputs": [
+      "sales",
+      "total_assets"
+    ],
+    "statement_sections": [
+      "Balance sheet",
+      "Income statement"
+    ],
+    "interpretation": "Asset turnover",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "inventory_turnover",
+    "label": "Inventory turnover",
+    "numerator": [
+      "cost_of_goods_sold"
+    ],
+    "denominator": "average_inventory",
+    "polish": null,
+    "taiwan": "Inventory Turnover Rate (times)",
+    "formula": "(cost_of_goods_sold) / average_inventory",
+    "inputs": [
+      "average_inventory",
+      "cost_of_goods_sold"
+    ],
+    "statement_sections": [
+      "Balance sheet",
+      "Income statement"
+    ],
+    "interpretation": "Inventory turnover",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "retained_ratio",
+    "label": "Retained earnings to assets",
+    "numerator": [
+      "retained_earnings"
+    ],
+    "denominator": "total_assets",
+    "polish": "retained_earnings_to_total_assets",
+    "taiwan": "Retained Earnings to Total Assets",
+    "formula": "(retained_earnings) / total_assets",
+    "inputs": [
+      "retained_earnings",
+      "total_assets"
+    ],
+    "statement_sections": [
+      "Balance sheet"
+    ],
+    "interpretation": "Retained earnings to assets",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "interest_coverage",
+    "label": "Interest coverage",
+    "numerator": [
+      "ebit"
+    ],
+    "denominator": "interest_expense",
+    "polish": null,
+    "taiwan": "Interest Coverage Ratio (Interest expense to EBIT)",
+    "formula": "(ebit) / interest_expense",
+    "inputs": [
+      "ebit",
+      "interest_expense"
+    ],
+    "statement_sections": [
+      "Income statement"
+    ],
+    "interpretation": "Interest coverage",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "incompatible",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "operating_cash_ratio",
+    "label": "Operating cash flow ratio",
+    "numerator": [
+      "operating_cash_flow"
+    ],
+    "denominator": "current_liabilities",
+    "polish": null,
+    "taiwan": null,
+    "formula": "(operating_cash_flow) / current_liabilities",
+    "inputs": [
+      "current_liabilities",
+      "operating_cash_flow"
+    ],
+    "statement_sections": [
+      "Balance sheet",
+      "Cash flow"
+    ],
+    "interpretation": "Operating cash flow ratio",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "unknown",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  },
+  {
+    "feature": "cashflow_liabilities",
+    "label": "Operating cash flow to liabilities",
+    "numerator": [
+      "operating_cash_flow"
+    ],
+    "denominator": "total_liabilities",
+    "polish": null,
+    "taiwan": "Cash Flow to Liability",
+    "formula": "(operating_cash_flow) / total_liabilities",
+    "inputs": [
+      "operating_cash_flow",
+      "total_liabilities"
+    ],
+    "statement_sections": [
+      "Balance sheet",
+      "Cash flow"
+    ],
+    "interpretation": "Operating cash flow to liabilities",
+    "units": "dimensionless ratio",
+    "scaling": "Polish raw ratio where mapped; Taiwanese released scaling not invertible from supplied documentation",
+    "classification": "approximate equivalent",
+    "evidence": [
+      "https://doi.org/10.24432/C5F600",
+      "https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction",
+      "https://doi.org/10.1016/j.ejor.2016.01.012"
+    ],
+    "limitations": "No verified Taiwanese inverse transform or equivalent outcome window."
+  }
+]

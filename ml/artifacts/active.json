@@ -1,0 +1,85 @@
+{
+  "version": "pl-1y-forest-1.0-271c8dba",
+  "schema_version": "1.0",
+  "algorithm": "forest",
+  "dataset": "polish_bankruptcy_5year.csv",
+  "features": [
+    "current_ratio",
+    "working_capital_ratio",
+    "liabilities_assets",
+    "roa",
+    "quick_ratio",
+    "ebit_assets",
+    "asset_turnover"
+  ],
+  "horizon": 1,
+  "target": "Bankruptcy within one year",
+  "limitations": "Historical Polish company data, with no independent validation on Egyptian SMEs. The score is for decision support and does not estimate absolute bankruptcy probability.",
+  "threshold": 0.11489372271285017,
+  "calibration": "sigmoid",
+  "metrics": {
+    "accuracy": 0.8834042553191489,
+    "balanced_accuracy": 0.7626359927470535,
+    "precision": 0.2903225806451613,
+    "recall": 0.625,
+    "specificity": 0.900271985494107,
+    "f1": 0.3964757709251101,
+    "f2": 0.5079006772009029,
+    "roc_auc": 0.8263700010073537,
+    "average_precision": 0.34819169509088466,
+    "pr_auc_trapezoidal": 0.34135640132365463,
+    "mcc": 0.37228223155249696,
+    "brier": 0.047631755114804955,
+    "confusion_matrix": [
+      [
+        993,
+        110
+      ],
+      [
+        27,
+        45
+      ]
+    ],
+    "prevalence": 0.06127659574468085
+  },
+  "bounds": {
+    "current_ratio": [
+      0.0907988,
+      42.66020000000044
+    ],
+    "working_capital_ratio": [
+      -2.8617875,
+      0.9533202500000005
+    ],
+    "liabilities_assets": [
+      0.0067006950000000004,
+      3.8402585000000156
+    ],
+    "roa": [
+      -1.1148325,
+      0.6280039500000031
+    ],
+    "quick_ratio": [
+      0.019158499999999995,
+      37.23040000000002
+    ],
+    "ebit_assets": [
+      -1.18967,
+      0.7541084000000039
+    ],
+    "asset_turnover": [
+      0.06999467999999999,
+      8.275854999999993
+    ]
+  },
+  "feature_spec": {
+    "current_ratio": "Ratio(label='Current ratio', numerator=('current_assets',), denominator='current_liabilities', polish='current_assets_to_st_liabilities', taiwan='Current Ratio')",
+    "working_capital_ratio": "Ratio(label='Working capital to assets', numerator=('current_assets', 'current_liabilities'), denominator='total_assets', polish='working_capital_to_total_assets', taiwan='Working Capital to Total Assets')",
+    "liabilities_assets": "Ratio(label='Liabilities to assets', numerator=('total_liabilities',), denominator='total_assets', polish='total_liabilities_to_total_assets', taiwan='Debt ratio %')",
+    "roa": "Ratio(label='Return on assets', numerator=('net_income',), denominator='total_assets', polish='net_profit_to_total_assets', taiwan='Net Income to Total Assets')",
+    "quick_ratio": "Ratio(label='Quick ratio', numerator=('current_assets', 'inventory'), denominator='current_liabilities', polish='ca_minus_inv_to_stl', taiwan='Quick Ratio')",
+    "ebit_assets": "Ratio(label='EBIT to assets', numerator=('ebit',), denominator='total_assets', polish='ebit_to_total_assets', taiwan=None)",
+    "asset_turnover": "Ratio(label='Asset turnover', numerator=('sales',), denominator='total_assets', polish='sales_to_total_assets', taiwan='Total Asset Turnover')"
+  },
+  "sha256": "45f41df0243ea1b949a76e35c900834aa373d59ab74236555520f18c7d418b03"
+}

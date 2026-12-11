@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10273c">
+  <title>SME Financial Distress Platform</title>
+  <style>
+    body { margin: 0; background: #10273c; }
+    #startup {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: #e0e8eb;
+      font: 1rem system-ui, sans-serif;
+    }
+    body:has(flutter-view) #startup { display: none; }
+  </style>
+</head>
+<body>
+  <div id="startup" role="status">Loading BaseeraAI…</div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

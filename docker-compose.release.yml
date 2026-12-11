@@ -1,0 +1,4 @@
+services:
+  frontend:
+    build:
+      dockerfile: frontend/Dockerfile.release

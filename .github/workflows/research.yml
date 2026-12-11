@@ -1,0 +1,27 @@
+name: Reproduce research
+on: workflow_dispatch
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    env:
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.10.7"
+      - run: uv sync --locked --group research --python 3.12
+      - run: uv run --no-sync python -m ml.data
+      - run: uv run --no-sync python -m ml.train --trials 5
+      - run: uv run --no-sync python -m ml.figures
+      - run: uv run --no-sync python -m ml.serving_eval
+      - run: uv run --no-sync python -m ml.sensitivity
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reproducible-research-outputs
+          path: |
+            ml/results
+            ml/artifacts
+
+

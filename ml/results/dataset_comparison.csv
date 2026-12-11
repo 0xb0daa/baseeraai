@@ -1,0 +1,7 @@
+path,country,horizon,rows,predictors,positive,duplicate_predictors
+polish_bankruptcy_1year.csv,Poland,5.0,7027,64,271,82
+polish_bankruptcy_2year.csv,Poland,4.0,10173,64,400,90
+polish_bankruptcy_3year.csv,Poland,3.0,10503,64,495,87
+polish_bankruptcy_4year.csv,Poland,2.0,9792,64,515,82
+polish_bankruptcy_5year.csv,Poland,1.0,5910,64,410,60
+taiwanese_bankruptcy_dataset.csv,Taiwan,,6819,95,220,0

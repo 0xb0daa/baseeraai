@@ -1,0 +1,98 @@
+[
+  {
+    "source": "Poland",
+    "fold": 1,
+    "setting": "early_stop",
+    "iterations": 26,
+    "average_precision": 0.39032733001191605,
+    "brier": 0.05988589468600116
+  },
+  {
+    "source": "Poland",
+    "fold": 1,
+    "setting": "fixed_120",
+    "iterations": 120,
+    "average_precision": 0.3560972225159139,
+    "brier": 0.05842259802381511
+  },
+  {
+    "source": "Poland",
+    "fold": 2,
+    "setting": "early_stop",
+    "iterations": 29,
+    "average_precision": 0.328407282424829,
+    "brier": 0.056685501177755386
+  },
+  {
+    "source": "Poland",
+    "fold": 2,
+    "setting": "fixed_120",
+    "iterations": 120,
+    "average_precision": 0.29770607857774495,
+    "brier": 0.059041473987079325
+  },
+  {
+    "source": "Poland",
+    "fold": 3,
+    "setting": "early_stop",
+    "iterations": 5,
+    "average_precision": 0.3599131342895451,
+    "brier": 0.07121868892081601
+  },
+  {
+    "source": "Poland",
+    "fold": 3,
+    "setting": "fixed_120",
+    "iterations": 120,
+    "average_precision": 0.3321018122880889,
+    "brier": 0.06535612188591501
+  },
+  {
+    "source": "Taiwan",
+    "fold": 1,
+    "setting": "early_stop",
+    "iterations": 47,
+    "average_precision": 0.4550124768291537,
+    "brier": 0.02771708421936711
+  },
+  {
+    "source": "Taiwan",
+    "fold": 1,
+    "setting": "fixed_120",
+    "iterations": 120,
+    "average_precision": 0.47142013179767717,
+    "brier": 0.027822106709062246
+  },
+  {
+    "source": "Taiwan",
+    "fold": 2,
+    "setting": "early_stop",
+    "iterations": 6,
+    "average_precision": 0.47477447933289246,
+    "brier": 0.027922462926558714
+  },
+  {
+    "source": "Taiwan",
+    "fold": 2,
+    "setting": "fixed_120",
+    "iterations": 120,
+    "average_precision": 0.46865801063130985,
+    "brier": 0.022599513317480762
+  },
+  {
+    "source": "Taiwan",
+    "fold": 3,
+    "setting": "early_stop",
+    "iterations": 48,
+    "average_precision": 0.4243168921966582,
+    "brier": 0.02017962489307099
+  },
+  {
+    "source": "Taiwan",
+    "fold": 3,
+    "setting": "fixed_120",
+    "iterations": 120,
+    "average_precision": 0.43457000424841113,
+    "brier": 0.019877847493079217
+  }
+]

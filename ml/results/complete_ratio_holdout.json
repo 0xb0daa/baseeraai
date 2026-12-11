@@ -1,0 +1,33 @@
+{
+  "model": "pl-1y-forest-1.0-271c8dba",
+  "holdout_rows": 1175,
+  "eligible_rows": 1172,
+  "eligible_bankruptcies": 72,
+  "coverage": 0.9974468085106383,
+  "criteria": "All deployed financial ratios present in the published ratios. Raw accounts and accounting checks are unobservable.",
+  "metrics": {
+    "accuracy": 0.8848122866894198,
+    "balanced_accuracy": 0.7634090909090909,
+    "precision": 0.29411764705882354,
+    "recall": 0.625,
+    "specificity": 0.9018181818181819,
+    "f1": 0.4,
+    "f2": 0.5102040816326531,
+    "roc_auc": 0.827348484848485,
+    "average_precision": 0.35078479048483346,
+    "pr_auc_trapezoidal": 0.34394033121771217,
+    "mcc": 0.3754832242982902,
+    "brier": 0.04765113081615509,
+    "confusion_matrix": [
+      [
+        992,
+        108
+      ],
+      [
+        27,
+        45
+      ]
+    ],
+    "prevalence": 0.06143344709897611
+  }
+}

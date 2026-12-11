@@ -1,0 +1,17 @@
+.git
+.venv
+.uv-cache
+.python
+flutter-sdk
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.dart_tool
+**/build
+**/*.log
+.env
+local
+Dataset
+ml
+tmp
+output
