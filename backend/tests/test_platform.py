@@ -187,6 +187,10 @@ def test_live_model_journey(client):
         },
     )
     assert history.json()["total"] == 1
+    history_item = history.json()["items"][0]
+    assert history_item["snapshot"]["validation"]["valid"] is True
+    assert history_item["snapshot"]["model"]["version"] == assessment["model_id"]
+    assert history_item["explanation"]["contributions"]
     assert (
         client.get(root + "/financial-trends", headers=headers).json()[0]["values"]["total_assets"]
         == 1e6
@@ -229,3 +233,16 @@ def test_unavailable_model_is_explicit(tmp_path):
     with TestClient(create_app(config)) as client:
         assert client.get("/api/v1/health/live").status_code == 200
         assert client.get("/api/v1/health/ready").status_code == 503
+
+
+
+def test_short_reporting_period_is_rejected_before_record_creation(client):
+    headers = sign_in(client, "period-validation@example.com")
+    root = company(client, headers)
+    invalid = PERIOD | {"period_end": "2025-06-30"}
+    response = client.post(root + "/financial-periods", headers=headers, json=invalid)
+    assert response.status_code == 422
+    assert "complete annual financial reporting period" in response.text
+    saved = client.get(root + "/financial-periods", headers=headers)
+    assert saved.status_code == 200
+    assert saved.json() == []

@@ -90,17 +90,18 @@ class _SmeAppState extends ConsumerState<SmeApp> {
   ThemeData theme(Brightness brightness) => ThemeData(
     useMaterial3: true,
     brightness: brightness,
-    colorScheme: ColorScheme.fromSeed(seedColor: teal, brightness: brightness),
-    scaffoldBackgroundColor: brightness == Brightness.light
-        ? const Color(0xFFF5F8FA)
-        : null,
+    fontFamily: 'Inter',
+    colorScheme: appColorScheme(brightness),
+    scaffoldBackgroundColor: brightness == Brightness.light ? pageLight : pageDark,
     inputDecorationTheme: const InputDecorationTheme(
-      border: OutlineInputBorder(),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(radiusControl)),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 46),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusControl)),
       ),
     ),
   );
@@ -134,9 +135,10 @@ class Shell extends ConsumerWidget {
         ? 2
         : 0;
     final wide = MediaQuery.sizeOf(context).width >= 880;
+    final user = ref.watch(apiProvider).user ?? const <String, dynamic>{};
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: navy,
+      appBar: wide ? null : AppBar(
+        backgroundColor: Theme.of(context).brightness == Brightness.dark ? navDark : navy,
         foregroundColor: Colors.white,
         title: const Text(
           'SME Financial Distress',
@@ -174,17 +176,54 @@ class Shell extends ConsumerWidget {
       body: Row(
         children: [
           if (wide)
-            NavigationRail(
-              selectedIndex: index,
-              extended: true,
-              onDestinationSelected: (i) => context.go(routes[i]),
-              destinations: [
-                for (int i = 0; i < labels.length; i++)
-                  NavigationRailDestination(
-                    icon: Icon(icons[i]),
-                    label: Text(labels[i]),
-                  ),
-              ],
+            SizedBox(
+              width: 248,
+              child: ColoredBox(
+                color: Theme.of(context).brightness == Brightness.dark ? navDark : navy,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(24, 30, 20, 36),
+                      child: Row(children: [
+                        Icon(Icons.insights_rounded, color: tealAccent, size: 27),
+                        SizedBox(width: 12),
+                        Text('BaseeraAI', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700)),
+                      ]),
+                    ),
+                    for (int i = 0; i < labels.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                        child: ListTile(
+                          selected: index == i,
+                          selectedTileColor: navSelected,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusControl)),
+                          leading: Icon(icons[i], color: Colors.white),
+                          title: Text(labels[i], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                          onTap: () => context.go(routes[i]),
+                        ),
+                      ),
+                    const Spacer(),
+                    const Divider(color: Color(0xFF27455C), height: 1),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 14, 22),
+                      child: Row(children: [
+                        const CircleAvatar(backgroundColor: navSelected, child: Icon(Icons.person_outline, color: Colors.white)),
+                        const SizedBox(width: 12),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${user['name'] ?? user['email'] ?? 'Account'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                          const Text('Signed in', style: TextStyle(color: Color(0xFFB4C5D2), fontSize: 12)),
+                        ])),
+                        IconButton(tooltip: 'Sign out', color: Colors.white, icon: const Icon(Icons.logout), onPressed: () async {
+                          try { await ref.read(apiProvider).logout(); } catch (error) {
+                            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(error))));
+                          }
+                        }),
+                      ]),
+                    ),
+                  ],
+                ),
+              ),
             ),
           Expanded(child: child),
         ],

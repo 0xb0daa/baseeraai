@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sme_distress/api.dart';
+import 'package:sme_distress/design_logic.dart';
 import 'package:sme_distress/main.dart';
+import 'package:sme_distress/pages.dart';
 import 'package:sme_distress/ui.dart';
 
 class MockApi extends Api {
@@ -40,7 +42,6 @@ class MockApi extends Api {
           'industry': 'Manufacturing',
           'country': 'EG',
           'currency': 'EGP',
-          'size': 'small',
         },
         'latest': null,
       };
@@ -52,7 +53,46 @@ class MockApi extends Api {
   }
 }
 
+class EmptyResearchApi extends MockApi {
+  @override
+  Future<dynamic> get(String path, [Json? query]) async {
+    if (path == '/model/metrics') {
+      return {
+        'limitations': 'Research limitations are disclosed.',
+        'candidates': <Json>[],
+        'datasets': <Json>[],
+        'tuning': <Json>[],
+        'experiments': <String, dynamic>{},
+      };
+    }
+    return super.get(path, query);
+  }
+}
+
 void main() {
+  test('period length is inclusive and flags atypical durations', () {
+    expect(periodLengthDays('2025-01-01', '2025-12-31'), 364);
+    expect(periodLengthIsTypical(364), isTrue);
+    expect(periodLengthIsTypical(200), isFalse);
+    expect(periodLengthDays('bad', '2025-12-31'), isNull);
+  });
+
+  test('client financial checks use the documented tolerance', () {
+    final values = {'total_assets': 1000, 'total_liabilities': 600, 'equity': 398};
+    expect(accountingIdentityMatches(values, unitMultiplier: 1), isTrue);
+    expect(accountingIdentityMatches({...values, 'equity': 990}, unitMultiplier: 1), isFalse);
+    expect(requiredAccountsPresent(values, ['total_assets', 'equity']), isTrue);
+    expect(requiredAccountsPresent(values, ['retained_earnings']), isFalse);
+  });
+
+  test('history compatibility requires version, currency, and basis', () {
+    final a = {'model_id': 'm1', 'period': {'currency': 'EGP', 'basis': 'standalone'}};
+    final b = {'model_id': 'm1', 'period': {'currency': 'EGP', 'basis': 'standalone'}};
+    expect(historyAssessmentsCompatible(a, b), isTrue);
+    expect(historyAssessmentsCompatible(a, {...b, 'model_id': 'm2'}), isFalse);
+    expect(historyAssessmentsCompatible(a, {'model_id': 'm1', 'period': {'currency': 'USD', 'basis': 'standalone'}}), isFalse);
+  });
+
   test('financial display helpers preserve unavailable values', () {
     expect(number(null), 'Unavailable');
     expect(number(-.21), '-0.210');
@@ -116,5 +156,39 @@ void main() {
       find.text('At least two comparable reporting periods are needed.'),
       findsOneWidget,
     );
+  });
+  
+  testWidgets('research page explains empty model results without crashing', (
+    tester,
+  ) async {
+    final api = EmptyResearchApi();
+    addTearDown(api.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiProvider.overrideWithValue(api)],
+        child: const MaterialApp(home: ResearchPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Research results are not available. No selected model or comparison data was returned.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('sign-in page stays within common responsive widths', (
+    tester,
+  ) async {
+    for (final width in [360.0, 390.0, 430.0, 768.0, 880.0, 1024.0, 1280.0, 1440.0, 1920.0]) {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pumpWidget(const MaterialApp(home: AuthPage()));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'Width $width');
+    }
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
   });
 }

@@ -1,5 +1,15 @@
 # Implementation status
 
+## Frontend design refresh — 2026-12-11
+
+- Updated `frontend/` toward the supplied BaseeraAI v2 layout: explicit light and dark color schemes, locally bundled Inter regular/semibold/bold fonts, a responsive wide sidebar and narrow navigation, split authentication screen, session panel, assessment stepper and review layout, client-side period/accounting checks, selectable statement methods and candidates, ratio tiles, score gauge, diverging SHAP bars, history comparison, and responsive research charts and tables.
+- Kept the existing API routes and required test copy and field ordering. Company and dashboard UI reads tolerate missing optional fields. Dashboard latest-assessment payloads include explanation contributions, so Top drivers can be shown without a backend change. The dashboard API does not return an `input_method`; the optional Input row is therefore omitted. The assessment snapshot plus `/model/info` expose the fields used for model details, including manifest test metrics when present.
+- Added widget tests for period length, accounting/required-account checks, history compatibility, and the existing mock's company/dashboard payloads without `size`.
+- The Figma file opened to an overview canvas, but individual frame inspection was blocked by its sign-in gate. The implementation used the supplied detailed frame specifications and token values.
+- Verification blocker: Flutter and Dart are not installed or available on PATH in this checkout environment. `flutter --version`, `flutter analyze`, `flutter test`, `flutter test integration_test/journey_test.dart -d chrome`, and `flutter build web --release` each stopped with “The term 'flutter' is not recognized”. The new Flutter tests were not executed; the Chrome journey was not run; the web release and bundled-font loading were not verified.
+- Non-Flutter checks observed: `git diff --check` passed; Python YAML parsing confirmed `pubspec.yaml` declares the Inter family; FontTools opened the three bundled TTF assets. No files under `Dataset/`, `ml/artifacts/`, or backend were changed.
+- Continuation: from `frontend/`, with Flutter 3.38.7 available, run `flutter pub get`, `dart format lib test`, `flutter analyze`, `flutter test`, `flutter test integration_test/journey_test.dart -d chrome`, and `flutter build web --release`; inspect the release's font asset request and update this section with the actual results.
+
 ## Completed stages
 
 - Read the full specification. All six source CSVs were audited, and SHA-256 checks verified that their observed contents match the inventory. Dataset summaries, outlier and missingness figures, preprocessing decisions, canonical ratio definitions, split manifests and the compatibility matrix are in ml/results.
@@ -74,3 +84,14 @@ All four authoritative nameservers published the address, and the workstation re
 Operate the live deployment from `/home/ubuntu/sme-platform`. Keep the production and prebuilt overlays enabled for every release. Verify any replacement public IP in Namify before updating the host. The live site is `https://baseeraai.tech/`. Namify showed the student domain expires December 6, 2027 and automatic domain renewal is disabled. The domain registration and the TLS certificate have independent renewal schedules.
 
 `sudo certbot renew --dry-run --run-deploy-hooks` succeeded and the deploy hook reloaded Nginx. The pinned Flutter release build passed with a Cupertino Icons font warning. The production server was updated with the generated loading page and gzip for static JavaScript and WebAssembly. Compared with the initial 2,972,403-byte JavaScript and 5,708,955-byte CanvasKit downloads, compressed responses transferred 1,041,901 and 2,438,531 bytes with the correct MIME types. The live browser displayed “Loading BaseeraAI…” and then rendered the sign-in form. The public readiness check still reported the same trained model. The original archive checksum above identifies the initial release. The final deployment also uses the current `docker-compose.prod.yml`, `infrastructure/nginx/prod.conf`, and the `index.html` generated from `frontend/web/index.html`.
+
+
+## Follow-up hardening — December 2026
+
+- Annual reporting-period length is now enforced by the Pydantic request model (350–380 days), so incomplete periods are rejected before a financial-period row can be persisted. Unit and API regression tests cover the boundary and the no-persistence behavior.
+- Assessment snapshots now preserve the validation outcome and the serving model provenance (version, algorithm, dataset, horizon, target, calibration and feature list). The history endpoint returns those snapshots and SHAP explanations for comparison views.
+- The Flutter assessment wizard and result page surface validation and model provenance. Existing historical assessments remain readable when the new provenance fields are absent.
+- History comparison now orders the selected assessments chronologically and, when the model version, currency and reporting basis match, shows score/category, financial-ratio and SHAP-contribution deltas. Incompatible comparisons show a warning and suppress numeric deltas.
+- Research rendering now handles missing selected models, empty comparison sets and missing chart points without indexing invalid lists. Widget coverage was added for the empty research state and common viewport widths (360–1920 px).
+
+**Verification status:** These follow-up changes have not yet been executed in a local locked Python/Flutter environment. The existing CI workflow should be used to verify Ruff, pytest, Flutter analysis/widget tests, web release build and Docker builds before merging. The browser integration journey and visual responsive/dark-mode review remain separate acceptance checks. Figma parity could not be updated because the previously supplied Figma file was inaccessible to the connected account.

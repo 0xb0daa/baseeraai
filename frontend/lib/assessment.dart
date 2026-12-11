@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'api.dart';
+import 'design_logic.dart';
 import 'ui.dart';
 
 class AssessmentWizard extends ConsumerStatefulWidget {
@@ -18,11 +19,16 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
   late final Api api = ref.read(apiProvider);
   late final String root = '/companies/${widget.companyId}';
   late Future<dynamic> setup = load();
-  Future<dynamic> load() => Future.wait([
-    api.get('/financial-input-schema'),
-    api.get(root),
-    api.get('$root/financial-periods'),
-  ]);
+  Future<dynamic> load() async {
+    final results = await Future.wait([
+      api.get('/financial-input-schema'),
+      api.get(root),
+      api.get('$root/financial-periods'),
+    ]);
+    dynamic model;
+    try { model = await api.get('/model/info'); } catch (_) { model = null; }
+    return [...results, model];
+  }
   final inputs = <String, TextEditingController>{};
   final dates = {
     'period_start': TextEditingController(),
@@ -42,6 +48,11 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
   String? sourceFilename;
   Json? review;
   Json? validation;
+
+  int? get periodDays => periodLengthDays(
+    dates['period_start']!.text,
+    dates['period_end']!.text,
+  );
 
   @override
   void dispose() {
@@ -210,6 +221,7 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
               _ => 'Currency code',
             },
           ),
+          onChanged: (_) => setState(() {}),
         ),
       ),
     DropdownButtonFormField<int>(
@@ -246,7 +258,7 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
       const SizedBox(height: 14),
       Text('$section', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 8),
-      for (final field in fields.where((f) => f['section'] == section)) ...[
+      for (final field in fields.where((f) => f['section'] == section && (f['required'] == true || f['id'] == 'retained_earnings'))) ...[
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: TextField(
@@ -261,6 +273,7 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
                   '${field['label']}${field['required'] == true ? ' *' : ''}',
               helperText: field['description'] as String,
               helperMaxLines: 2,
+              errorText: _fieldError(field['id'] as String),
             ),
             onChanged: (_) {
               if (confirmed) setState(() => confirmed = false);
@@ -269,28 +282,44 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
         ),
         if (review != null &&
             object(review!['candidates'])[field['id']] != null)
-          Wrap(
-            spacing: 8,
-            children: [
+          Column(children: [
               for (final candidate in objects(
                 object(review!['candidates'])[field['id']],
               ))
-                ActionChip(
-                  label: Text(
-                    '${candidate['reference']} · ${candidate['value']}',
-                  ),
-                  onPressed: busy
-                      ? null
-                      : () {
-                          inputs[field['id']]!.text = '${candidate['value']}';
-                          setState(() => confirmed = false);
-                        },
+                RadioListTile<String>(
+                  contentPadding: EdgeInsets.zero,
+                  value: '${candidate['value']}',
+                  groupValue: inputs[field['id']]!.text,
+                  title: Text('${candidate['reference']}'),
+                  subtitle: Text('${candidate['value']}'),
+                  onChanged: busy ? null : (value) {
+                    inputs[field['id']]!.text = value!;
+                    setState(() => confirmed = false);
+                  },
                 ),
-            ],
-          ),
+            ]),
       ],
     ],
+    ExpansionTile(
+      title: Text('Show ${fields.where((f) => f['required'] != true && f['id'] != 'retained_earnings').length} more optional accounts'),
+      tilePadding: EdgeInsets.zero,
+      children: [
+        for (final field in fields.where((f) => f['required'] != true && f['id'] != 'retained_earnings'))
+          Padding(padding: const EdgeInsets.only(bottom: 8), child: TextField(
+            controller: inputs[field['id']]!, enabled: !busy,
+            keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
+            decoration: InputDecoration(labelText: '${field['label']}', helperText: field['description'] as String?, errorText: _fieldError(field['id'] as String)),
+            onChanged: (_) { if (confirmed) setState(() => confirmed = false); },
+          )),
+      ],
+    ),
   ];
+
+  String? _fieldError(String id) {
+    final errors = (validation?['errors'] as List?) ?? const [];
+    final fieldError = errors.whereType<String>().where((e) => e.startsWith(id)).firstOrNull;
+    return fieldError;
+  }
 
   @override
   Widget build(BuildContext context) => Remote(
@@ -301,6 +330,7 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
       final form = object(setupItems[0]);
       final company = object(setupItems[1]);
       final periods = objects(setupItems[2]);
+      final modelInfo = setupItems.length > 3 && setupItems[3] != null ? object(setupItems[3]) : <String, dynamic>{};
       final fields = objects(form['fields']);
       for (final field in fields) {
         inputs.putIfAbsent(field['id'] as String, TextEditingController.new);
@@ -311,8 +341,8 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
       const titles = [
         'Reporting period',
         'Input method',
-        'Review and validate',
-        'Generate assessment',
+        'Review & validate',
+        'Generate',
       ];
       return PageFrame(
         title: 'New assessment',
@@ -320,10 +350,26 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
         children: [
           if (busy) const LinearProgressIndicator(),
           Panel(
-            title: '${step + 1} of ${titles.length} · ${titles[step]}',
+            title: 'Assessment setup',
             children: [
+              Row(children: [for (var i = 0; i < titles.length; i++) Expanded(child: Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(height: 4, decoration: BoxDecoration(color: i <= step ? teal : Theme.of(context).colorScheme.outlineVariant, borderRadius: BorderRadius.circular(4))),
+                  const SizedBox(height: 7),
+                  Text(titles[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: i == step ? FontWeight.w700 : FontWeight.w400, color: i == step ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
+                ]),
+              ))]),
+              const SizedBox(height: 20),
+              Text(titles[step], style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 12),
               if (step == 0) ...[
                 ...periodFields(periods),
+                if (periodDays != null) ...[
+                  Text('Period length: $periodDays days'),
+                  if (!periodLengthIsTypical(periodDays!))
+                    const Notice('This period is outside the typical 350–380 day range. Confirm that the dates are correct.', warning: true),
+                ],
                 const SizedBox(height: 10),
                 FilledButton(
                   onPressed: busy
@@ -336,39 +382,22 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
                 ),
               ],
               if (step == 1) ...[
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    for (final item in {
-                      'manual': 'Manual entry',
-                      'excel': 'Excel template',
-                      'statement': 'Existing statement',
-                    }.entries)
-                      ChoiceChip(
-                        label: Text(item.value),
-                        selected: method == item.key,
-                        onSelected: busy
-                            ? null
-                            : (_) {
-                                setState(() {
-                                  if (method != item.key) {
-                                    documentId = null;
-                                    sourceFilename = null;
-                                    review = null;
-                                    for (final control in inputs.values) {
-                                      control.clear();
-                                    }
-                                  }
-                                  method = item.key;
-                                  error = null;
-                                  confirmed = false;
-                                  validation = null;
-                                });
-                              },
-                      ),
-                  ],
-                ),
+                for (final item in const [
+                  ('manual', 'Manual', 'Enter statement values by hand.'),
+                  ('excel', 'Excel template', 'Fill a standard template and upload it.'),
+                  ('statement', 'Existing statement', 'Upload a PDF, spreadsheet, or CSV statement.'),
+                ])
+                  Card(
+                    color: method == item.$1 ? Theme.of(context).colorScheme.primaryContainer : Theme.of(context).colorScheme.surface,
+                    shape: RoundedRectangleBorder(side: BorderSide(color: method == item.$1 ? teal : Theme.of(context).colorScheme.outlineVariant), borderRadius: BorderRadius.circular(10)),
+                    child: RadioListTile<String>(
+                      value: item.$1, groupValue: method, title: Text(item.$2), subtitle: Text(item.$3),
+                      onChanged: busy ? null : (value) => setState(() {
+                        if (method != value) { documentId = null; sourceFilename = null; review = null; for (final control in inputs.values) { control.clear(); } }
+                        method = value!; error = null; confirmed = false; validation = null;
+                      }),
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 if (method == 'manual')
                   FilledButton(
@@ -403,42 +432,42 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
                 ],
               ],
               if (step == 2) ...[
-                if (review != null)
-                  ExpansionTile(
-                    title: const Text('Review reporting metadata'),
-                    children: periodFields(periods),
-                  ),
-                ...entry(fields),
-                ...?validation?['errors']?.map<Widget>(
-                      (e) => Notice('$e', error: true),
-                    )
-                    as Iterable<Widget>?,
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    'I verified the amounts, period, units and currency.',
-                  ),
-                  value: confirmed,
-                  onChanged: busy
-                      ? null
-                      : (value) => setState(() => confirmed = value!),
-                ),
-                FilledButton(
-                  onPressed: busy || !confirmed
-                      ? null
-                      : () => validateStatement(fields),
-                  child: const Text('Validate financial statement'),
-                ),
+                LayoutBuilder(builder: (context, constraints) {
+                  final accountFields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (review != null) ExpansionTile(title: const Text('Review reporting metadata'), children: periodFields(periods)),
+                    ...entry(fields),
+                  ]);
+                  final checks = Panel(title: 'Validation checks', children: [
+                    _checkLine('All mandatory accounts are present', requiredAccountsPresent({for (final e in inputs.entries) if (num.tryParse(e.value.text.trim()) != null) e.key: num.parse(e.value.text.trim())}, fields.where((f) => f['required'] == true).map((f) => f['id'] as String))),
+                    _checkLine('Accounting identity: assets = liabilities + equity', accountingIdentityMatches({for (final e in inputs.entries) if (num.tryParse(e.value.text.trim()) != null) e.key: num.parse(e.value.text.trim())}, unitMultiplier: units)),
+                    _checkLine('One reporting period and one currency', periodDays != null && dates['currency']!.text.trim().isNotEmpty),
+                    if (inputs['retained_earnings']?.text.trim().isNotEmpty != true) const Notice('Retained earnings is empty. The Altman benchmark may be unavailable.'),
+                  ]);
+                  final actions = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (sourceFilename != null) Panel(title: 'Uploaded statement', children: [Text(sourceFilename!), Text('${review?['status'] ?? review?['extraction_status'] ?? 'Extraction complete'}')]),
+                    checks,
+                    ...?validation?['errors']?.map<Widget>((e) => Notice('$e', error: true)) as Iterable<Widget>?,
+                    CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('I verified the amounts, period, units and currency.'), value: confirmed, onChanged: busy ? null : (value) => setState(() => confirmed = value!)),
+                    FilledButton(onPressed: busy || !confirmed ? null : () => validateStatement(fields), child: const Text('Validate financial statement')),
+                  ]);
+                  if (constraints.maxWidth < 880) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [accountFields, actions]);
+                  return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: accountFields), const SizedBox(width: 20), Expanded(child: actions)]);
+                }),
               ],
               if (step == 3) ...[
-                for (final item in object(validation!['ratios']).entries)
-                  if (item.value != null)
-                    ListTile(
-                      title: Text(human(item.key)),
-                      trailing: Text(number(item.value)),
-                    ),
-                for (final item in validation!['warnings'] as List)
-                  Notice('$item'),
+                Panel(
+                  title: 'Validation and model details',
+                  children: [
+                    const Notice('Financial inputs passed the active model validation checks.'),
+                    Text('Validated model version · ${validation!['model_version'] ?? modelInfo['version'] ?? 'Unavailable'}'),
+                    Text('Prediction horizon · ${modelInfo['horizon'] ?? validation!['horizon_years'] ?? 'Unavailable'} year(s)'),
+                    if (modelInfo['limitations'] is String) Notice(modelInfo['limitations'] as String),
+                    for (final warning in (validation!['warnings'] as List? ?? const []))
+                      Notice('$warning', warning: true),
+                    Text('Required ratios · ${object(validation!['ratios']).keys.map(human).join(', ')}'),
+                  ],
+                ),
+                Wrap(spacing: 10, runSpacing: 10, children: [for (final item in object(validation!['ratios']).entries) RatioTile(label: human(item.key), value: item.value)]),
                 FilledButton(
                   onPressed: busy ? null : generate,
                   child: const Text('Confirm and generate assessment'),
@@ -464,6 +493,11 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
         ],
       );
     },
+  );
+
+  Widget _checkLine(String label, bool passed) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(children: [Icon(passed ? Icons.check_circle_outline : Icons.radio_button_unchecked, color: passed ? teal : muted, size: 19), const SizedBox(width: 8), Expanded(child: Text(label))]),
   );
 }
 
@@ -492,22 +526,36 @@ class ResultPage extends ConsumerStatefulWidget {
 
 class _ResultPageState extends ConsumerState<ResultPage> {
   late final Api api = ref.read(apiProvider);
-  late Future<dynamic> data = api.get('/assessments/${widget.id}');
+  late Future<dynamic> data = load();
+  Future<dynamic> load() async {
+    final assessment = await api.get('/assessments/${widget.id}');
+    dynamic model;
+    try { model = await api.get('/model/info'); } catch (_) { model = null; }
+    return [assessment, model];
+  }
 
   @override
   void didUpdateWidget(covariant ResultPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.id != oldWidget.id) data = api.get('/assessments/${widget.id}');
+    if (widget.id != oldWidget.id) data = load();
   }
 
   @override
   Widget build(BuildContext context) => Remote(
     future: data,
-    retry: () => setState(() => data = api.get('/assessments/${widget.id}')),
+    retry: () => setState(() => data = load()),
     builder: (value) {
-      final result = object(value);
+      final result = object((value as List)[0]);
+      final modelInfo = value[1] == null ? <String, dynamic>{} : object(value[1]);
+      final modelMetrics = object(modelInfo['metrics'] ?? const {});
       final snapshot = object(result['snapshot']);
       final company = object(snapshot['company']);
+      final validationDetails = snapshot['validation'] is Map
+          ? object(snapshot['validation'])
+          : <String, dynamic>{};
+      final modelDetails = snapshot['model'] is Map
+          ? object(snapshot['model'])
+          : <String, dynamic>{};
       final explanation = object(result['explanation']);
       final contributions = objects(explanation['contributions']);
       final benchmark = object(snapshot['benchmark']);
@@ -544,20 +592,29 @@ class _ResultPageState extends ConsumerState<ResultPage> {
                 alignment: Alignment.centerLeft,
                 child: RiskBadge(result['category'] as String),
               ),
-              Text(
-                number(result['score']),
-                style: Theme.of(context).textTheme.headlineLarge,
-              ),
-              Text(
-                'Model risk score · Decision threshold ${number(snapshot['threshold'])}',
-              ),
+              ThresholdGauge(score: result['score'] as num?, threshold: snapshot['threshold'] as num?),
               Text(
                 '${snapshot['target']} · Assessed ${'${result['created_at']}'.split('T').first}',
               ),
               Text('Model ${result['model_id']}'),
               Notice(snapshot['limitations'] as String),
-              for (final warning in snapshot['warnings'] as List)
-                Notice('$warning'),
+              Row(children: [Text('Validation warnings'), const SizedBox(width: 8), Badge(label: Text('${(snapshot['warnings'] as List? ?? const []).length}'))]),
+              for (final warning in (snapshot['warnings'] as List? ?? const []))
+                Notice('$warning', warning: true),
+            ],
+          ),
+          Panel(
+            title: 'Validation and model provenance',
+            children: [
+              Text('Validation status · ${validationDetails['valid'] == true ? 'Passed' : 'Not recorded for this historical assessment'}'),
+              Text('Model version · ${modelDetails['version'] ?? result['model_id'] ?? modelInfo['version']}'),
+              Text('Algorithm · ${modelDetails['algorithm'] ?? modelInfo['algorithm'] ?? 'Unavailable'}'),
+              Text('Research dataset · ${modelDetails['dataset'] ?? modelInfo['dataset'] ?? 'Unavailable'}'),
+              Text('Prediction horizon · ${modelDetails['horizon_years'] ?? snapshot['horizon_years'] ?? modelInfo['horizon'] ?? 'Unavailable'} year(s)'),
+              Text('Calibration · ${modelDetails['calibration'] ?? 'Unavailable'}'),
+              Text('Features · ${(modelDetails['features'] as List? ?? const []).join(', ')}'),
+              Text('Holdout ROC AUC · ${number(modelDetails['holdout_roc_auc'] ?? modelMetrics['roc_auc'])}'),
+              Text('Holdout average precision · ${number(modelDetails['holdout_average_precision'] ?? modelMetrics['average_precision'])}'),
             ],
           ),
           Panel(
@@ -568,35 +625,19 @@ class _ResultPageState extends ConsumerState<ResultPage> {
               ),
               Text(explanation['interpretation'] as String),
               const SizedBox(height: 10),
-              for (final row in contributions) ...[
-                Text(
-                  '${row['label']} · Ratio ${number(row['value'])} · ${row['direction']} risk contribution ${number(row['contribution'])}',
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 4, bottom: 10),
-                  child: LinearProgressIndicator(
-                    value: (row['contribution'] as num).abs() / max,
-                    color: row['direction'] == 'higher' ? rust : teal,
-                    minHeight: 8,
-                    semanticsLabel: '${row['label']} contribution',
-                  ),
-                ),
-              ],
+              ListTile(dense: true, title: const Text('Baseline'), trailing: Text(number(explanation['baseline']))),
+              for (final row in contributions)
+                DivergingBar(label: '${row['label']} · ${number(row['value'])}', value: row['contribution'] as num, maximum: max),
             ],
           ),
           Panel(
             title: 'Financial ratios',
             children: [
-              for (final item in object(snapshot['ratios']).entries)
-                if (item.value != null)
-                  ListTile(
-                    title: Text(human(item.key)),
-                    trailing: Text(number(item.value)),
-                  ),
+              Wrap(spacing: 10, runSpacing: 10, children: [for (final item in object(snapshot['ratios']).entries) RatioTile(label: human(item.key), value: item.value)]),
             ],
           ),
           Panel(
-            title: benchmark['name'] as String,
+            title: '${benchmark['name'] ?? 'Benchmark'}',
             children: [
               if (benchmark['status'] == 'available') ...[
                 Text('${number(benchmark['score'])} · ${benchmark['zone']}'),
@@ -707,34 +748,30 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                 children: [
                   if (rows.isEmpty)
                     const Text('No assessments match this selection.'),
-                  for (final row in rows)
-                    ListTile(
-                      leading: Checkbox(
-                        value: comparison.containsKey(row['id']),
-                        onChanged: (selected) {
-                          setState(() {
-                            if (selected == true && comparison.length < 2) {
-                              comparison[row['id'] as String] = row;
-                            } else {
-                              comparison.remove(row['id']);
-                            }
-                          });
-                        },
-                      ),
-                      title: Text(
-                        '${object(row['period'])['period_end']} · ${number(row['score'])}',
-                      ),
-                      subtitle: Text(
-                        '${row['category']} predicted risk · ${row['model_id']}',
-                      ),
-                      trailing: IconButton(
-                        tooltip: 'Download report',
-                        icon: const Icon(Icons.download),
-                        onPressed: () =>
-                            reportDownload(context, api, row['id'] as String),
-                      ),
-                      onTap: () => context.go('/assessments/${row['id']}'),
-                    ),
+                  if (rows.isNotEmpty)
+                    SingleChildScrollView(scrollDirection: Axis.horizontal, child: DataTable(
+                      columns: const [
+                        DataColumn(label: Text('Compare')),
+                        DataColumn(label: Text('Period')),
+                        DataColumn(label: Text('Score')),
+                        DataColumn(label: Text('Risk category')),
+                        DataColumn(label: Text('Model version')),
+                        DataColumn(label: Text('Actions')),
+                      ],
+                      rows: [for (final row in rows) DataRow(cells: [
+                        DataCell(Checkbox(value: comparison.containsKey(row['id']), onChanged: (selected) => setState(() {
+                          if (selected == true && comparison.length < 2) { comparison[row['id'] as String] = row; } else { comparison.remove(row['id']); }
+                        }))),
+                        DataCell(Text('${object(row['period'])['period_end'] ?? 'Unavailable'}')),
+                        DataCell(Text(number(row['score']))),
+                        DataCell(Text('${row['category'] ?? 'Unavailable'}')),
+                        DataCell(Text('${row['model_id'] ?? 'Unavailable'}')),
+                        DataCell(Wrap(spacing: 4, children: [
+                          TextButton(onPressed: () => context.go('/assessments/${row['id']}'), child: const Text('Open')),
+                          TextButton(onPressed: () => reportDownload(context, api, row['id'] as String), child: const Text('Report')),
+                        ])),
+                      ])],
+                    )),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -764,6 +801,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
           ),
         ],
       ),
+      const Notice('Model versions may use different training data and thresholds. Compare results only when model version, currency, and reporting basis match.'),
       if (comparison.isNotEmpty)
         Panel(
           title: 'Compare selected assessments',
@@ -777,12 +815,72 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   '${row['model_id']} · ${object(row['period'])['basis']} · ${object(row['period'])['currency']}',
                 ),
               ),
-            if (comparison.length == 2 &&
-                comparison.values.first['model_id'] !=
-                    comparison.values.last['model_id'])
-              const Notice(
-                'These scores used different model versions. Compare each result in its original context.',
-              ),
+            if (comparison.length == 2)
+              Builder(builder: (context) {
+                final pair = comparison.values.toList()
+                  ..sort((a, b) => DateTime.parse(
+                    object(a['period'])['period_end'] as String,
+                  ).compareTo(DateTime.parse(
+                    object(b['period'])['period_end'] as String,
+                  )));
+                final older = pair.first;
+                final newer = pair.last;
+                final oldPeriod = object(older['period']);
+                final newPeriod = object(newer['period']);
+                final oldSnapshot = object(older['snapshot'] ?? const {});
+                final newSnapshot = object(newer['snapshot'] ?? const {});
+                final oldExplanation = object(older['explanation'] ?? const {});
+                final newExplanation = object(newer['explanation'] ?? const {});
+                final compatible = historyAssessmentsCompatible(older, newer);
+                final scoreDelta = older['score'] is num && newer['score'] is num
+                    ? (newer['score'] as num) - (older['score'] as num)
+                    : null;
+                final oldRatios = object(oldSnapshot['ratios'] ?? const {});
+                final newRatios = object(newSnapshot['ratios'] ?? const {});
+                final oldContributions = {
+                  for (final item in objects(oldExplanation['contributions']))
+                    item['id']: item['contribution'],
+                };
+                final newContributions = {
+                  for (final item in objects(newExplanation['contributions']))
+                    item['id']: item['contribution'],
+                };
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Divider(),
+                    if (!compatible)
+                      const Notice(
+                        'These assessments use different model versions, currencies, or reporting bases. Numeric deltas are unavailable; compare each result in its original context.',
+                      )
+                    else ...[
+                      Text('Score change · ${scoreDelta == null ? 'Unavailable' : number(scoreDelta)}'),
+                      Text('Risk category · ${older['category']} → ${newer['category']}'),
+                    ],
+                    const SizedBox(height: 8),
+                    if (compatible) ...[
+                      Text('Financial ratio changes', style: Theme.of(context).textTheme.titleSmall),
+                      for (final key in newRatios.keys.toSet().intersection(oldRatios.keys.toSet()))
+                        if (oldRatios[key] is num && newRatios[key] is num)
+                          ListTile(
+                            dense: true,
+                            title: Text(human('$key')),
+                            subtitle: Text('${number(oldRatios[key])} → ${number(newRatios[key])}'),
+                            trailing: Text(number((newRatios[key] as num) - (oldRatios[key] as num))),
+                          ),
+                      Text('SHAP contribution changes', style: Theme.of(context).textTheme.titleSmall),
+                      for (final key in newContributions.keys.toSet().intersection(oldContributions.keys.toSet()))
+                        if (oldContributions[key] is num && newContributions[key] is num)
+                          ListTile(
+                            dense: true,
+                            title: Text(human('$key')),
+                            subtitle: Text('${number(oldContributions[key])} → ${number(newContributions[key])}'),
+                            trailing: Text(number((newContributions[key] as num) - (oldContributions[key] as num))),
+                          ),
+                    ],
+                  ],
+                );
+              }),
           ],
         ),
     ],

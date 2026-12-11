@@ -27,6 +27,12 @@ class ReportingPeriod(Input):
             raise ValueError(
                 "Use a reporting date on or after the period end, with dates in order."
             )
+        duration = (self.period_end - self.period_start).days
+        if not 350 <= duration <= 380:
+            raise ValueError(
+                "The active model requires a complete annual financial reporting period "
+                "(350–380 days)."
+            )
         return self
 
 
