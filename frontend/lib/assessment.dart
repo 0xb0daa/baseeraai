@@ -799,12 +799,68 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                   '${row['model_id']} · ${object(row['period'])['basis']} · ${object(row['period'])['currency']}',
                 ),
               ),
-            if (comparison.length == 2 &&
-                comparison.values.first['model_id'] !=
-                    comparison.values.last['model_id'])
-              const Notice(
-                'These scores used different model versions. Compare each result in its original context.',
-              ),
+            if (comparison.length == 2)
+              Builder(builder: (context) {
+                final pair = comparison.values.toList();
+                final older = pair.first;
+                final newer = pair.last;
+                final oldPeriod = object(older['period']);
+                final newPeriod = object(newer['period']);
+                final oldSnapshot = object(older['snapshot']);
+                final newSnapshot = object(newer['snapshot']);
+                final oldExplanation = object(older['explanation']);
+                final newExplanation = object(newer['explanation']);
+                final compatible = older['model_id'] == newer['model_id'] &&
+                    oldPeriod['currency'] == newPeriod['currency'] &&
+                    oldPeriod['basis'] == newPeriod['basis'];
+                final scoreDelta = older['score'] is num && newer['score'] is num
+                    ? (newer['score'] as num) - (older['score'] as num)
+                    : null;
+                final oldRatios = object(oldSnapshot['ratios']);
+                final newRatios = object(newSnapshot['ratios']);
+                final oldContributions = {
+                  for (final item in objects(oldExplanation['contributions']))
+                    item['id']: item['contribution'],
+                };
+                final newContributions = {
+                  for (final item in objects(newExplanation['contributions']))
+                    item['id']: item['contribution'],
+                };
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Divider(),
+                    if (!compatible)
+                      const Notice(
+                        'Compatibility warning: model version, currency, or reporting basis differs. Numeric score and explanation changes are not directly comparable.',
+                        error: true,
+                      )
+                    else ...[
+                      Text('Score change · ${scoreDelta == null ? 'Unavailable' : number(scoreDelta)}'),
+                      Text('Risk category · ${older['category']} → ${newer['category']}'),
+                    ],
+                    const SizedBox(height: 8),
+                    Text('Financial ratio changes', style: Theme.of(context).textTheme.titleSmall),
+                    for (final key in newRatios.keys.toSet().intersection(oldRatios.keys.toSet()))
+                      if (oldRatios[key] is num && newRatios[key] is num)
+                        ListTile(
+                          dense: true,
+                          title: Text(human('$key')),
+                          subtitle: Text('${number(oldRatios[key])} → ${number(newRatios[key])}'),
+                          trailing: Text(number((newRatios[key] as num) - (oldRatios[key] as num))),
+                        ),
+                    Text('SHAP contribution changes', style: Theme.of(context).textTheme.titleSmall),
+                    for (final key in newContributions.keys.toSet().intersection(oldContributions.keys.toSet()))
+                      if (oldContributions[key] is num && newContributions[key] is num)
+                        ListTile(
+                          dense: true,
+                          title: Text(human('$key')),
+                          subtitle: Text('${number(oldContributions[key])} → ${number(newContributions[key])}'),
+                          trailing: Text(number((newContributions[key] as num) - (oldContributions[key] as num))),
+                        ),
+                  ],
+                );
+              }),
           ],
         ),
     ],
