@@ -431,6 +431,16 @@ class _AssessmentWizardState extends ConsumerState<AssessmentWizard> {
                 ),
               ],
               if (step == 3) ...[
+                Panel(
+                  title: 'Validation and model details',
+                  children: [
+                    const Notice('Financial inputs passed the active model validation checks.'),
+                    Text('Validated model version · ${validation!['model_version'] ?? 'Unavailable'}'),
+                    for (final warning in (validation!['warnings'] as List? ?? const []))
+                      Notice('$warning'),
+                    Text('Required ratios · ${object(validation!['ratios']).keys.map(human).join(', ')}'),
+                  ],
+                ),
                 for (final item in object(validation!['ratios']).entries)
                   if (item.value != null)
                     ListTile(
@@ -558,6 +568,18 @@ class _ResultPageState extends ConsumerState<ResultPage> {
               Notice(snapshot['limitations'] as String),
               for (final warning in snapshot['warnings'] as List)
                 Notice('$warning'),
+            ],
+          ),
+          Panel(
+            title: 'Validation and model provenance',
+            children: [
+              Text('Validation status · ${object(snapshot['validation'])['valid'] == true ? 'Passed' : 'Not recorded'}'),
+              Text('Model version · ${object(snapshot['model'])['version'] ?? result['model_id']}'),
+              Text('Algorithm · ${object(snapshot['model'])['algorithm'] ?? 'Unavailable'}'),
+              Text('Research dataset · ${object(snapshot['model'])['dataset'] ?? 'Unavailable'}'),
+              Text('Prediction horizon · ${object(snapshot['model'])['horizon_years'] ?? snapshot['horizon_years'] ?? 'Unavailable'} year(s)'),
+              Text('Calibration · ${object(snapshot['model'])['calibration'] ?? 'Unavailable'}'),
+              Text('Features · ${(object(snapshot['model'])['features'] as List? ?? const []).join(', ')}'),
             ],
           ),
           Panel(
