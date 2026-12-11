@@ -525,7 +525,7 @@ def assess(company_id: str, payload: AssessmentRequest, request: Request, actor:
     period = db.get(Period, row.period_id)
     if period.company_id != company.id or not row.confirmed:
         raise HTTPException(404, "Confirmed statement not found for this company.")
-    _, artifact = active(request, db)
+    manifest, artifact = active(request, db)
     if payload.model_version and payload.model_version != artifact["version"]:
         raise HTTPException(409, "The active model changed. Revalidate the financial statement.")
     checked = validate(row.values, period, artifact["features"])
@@ -559,6 +559,21 @@ def assess(company_id: str, payload: AssessmentRequest, request: Request, actor:
         "period": period_view(period),
         "values": row.values,
         "normalized": checked["normalized"],
+        "validation": {
+            "valid": True,
+            "errors": [],
+            "warnings": checked["warnings"],
+            "model_version": artifact["version"],
+        },
+        "model": {
+            "version": artifact["version"],
+            "algorithm": manifest.get("algorithm"),
+            "dataset": manifest.get("dataset"),
+            "horizon_years": manifest.get("horizon"),
+            "target": manifest.get("target"),
+            "calibration": manifest.get("calibration"),
+            "features": manifest.get("features", []),
+        },
         "previous": {
             "period_end": history.snapshot["period"]["period_end"],
             "score": history.score,
@@ -610,7 +625,7 @@ def history(
         query.order_by(Assessment.created_at.desc(), Assessment.id).offset(offset).limit(size)
     )
     return {
-        "items": [assessment_view(row) for row in rows],
+        "items": [assessment_view(row, True) for row in rows],
         "total": count,
         "offset": offset,
         "size": size,
