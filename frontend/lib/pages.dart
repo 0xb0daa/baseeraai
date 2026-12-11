@@ -724,16 +724,40 @@ class _ResearchPageState extends ConsumerState<ResearchPage> {
         builder: (result) {
           final research = object(result);
           final candidates = objects(research['candidates']);
-          final winner = candidates.firstWhere((r) => r['selected'] == true);
-          final compared = candidates
-              .where((row) => row.containsKey('curves'))
-              .toList();
-          final selected =
-              comparisonIndex ??
-              compared.indexWhere((row) => row['selected'] == true);
+          final winners = candidates.where((r) => r['selected'] == true).toList();
+          final compared = candidates.where((row) => row['curves'] is Map).toList();
+          if (candidates.isEmpty || winners.isEmpty) {
+            return const Notice(
+              'Research results are not available. No selected model or comparison data was returned.',
+              error: true,
+            );
+          }
+          final winner = winners.first;
+          if (compared.isEmpty) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Notice(research['limitations'] as String? ?? 'Model limitations are unavailable.'),
+                const Notice('No compatible comparison curves are available for the selected research results.'),
+                Panel(
+                  title: 'Selected model',
+                  children: [
+                    Text('${winner['algorithm'] ?? 'Unknown model'} · ${winner['configuration'] ?? 'Configuration unavailable'}'),
+                    const Text('No held-out comparison chart is available.'),
+                  ],
+                ),
+              ],
+            );
+          }
+          final preferred = compared.indexWhere((row) => row['selected'] == true);
+          final requested = comparisonIndex ?? (preferred >= 0 ? preferred : 0);
+          final selected = requested >= 0 && requested < compared.length ? requested : 0;
           final candidate = compared[selected];
           final metrics = object(candidate['test']);
           final curves = object(candidate['curves']);
+          if (curves[plot] is! List || (curves[plot] as List).isEmpty) {
+            return const Notice('The selected research chart has no available points.', error: true);
+          }
           final points = (curves[plot] as List)
               .map(
                 (p) => FlSpot(
