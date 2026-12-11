@@ -6,22 +6,6 @@ import 'package:sme_distress/main.dart';
 import 'package:sme_distress/pages.dart';
 import 'package:sme_distress/ui.dart';
 
-class EmptyResearchApi extends MockApi {
-  @override
-  Future<dynamic> get(String path, [Json? query]) async {
-    if (path == '/model/metrics') {
-      return {
-        'limitations': 'Research limitations are disclosed.',
-        'candidates': <Json>[],
-        'datasets': <Json>[],
-        'tuning': <Json>[],
-        'experiments': <String, dynamic>{},
-      };
-    }
-    return super.get(path, query);
-  }
-}
-
 class MockApi extends Api {
   MockApi() : super(baseUrl: 'http://localhost/api/v1');
   @override
@@ -66,6 +50,22 @@ class MockApi extends Api {
       return {'items': <Json>[], 'total': 0};
     }
     return <Json>[];
+  }
+}
+
+class EmptyResearchApi extends MockApi {
+  @override
+  Future<dynamic> get(String path, [Json? query]) async {
+    if (path == '/model/metrics') {
+      return {
+        'limitations': 'Research limitations are disclosed.',
+        'candidates': <Json>[],
+        'datasets': <Json>[],
+        'tuning': <Json>[],
+        'experiments': <String, dynamic>{},
+      };
+    }
+    return super.get(path, query);
   }
 }
 
