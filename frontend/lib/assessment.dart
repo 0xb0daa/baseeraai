@@ -807,7 +807,12 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               ),
             if (comparison.length == 2)
               Builder(builder: (context) {
-                final pair = comparison.values.toList();
+                final pair = comparison.values.toList()
+                  ..sort((a, b) => DateTime.parse(
+                    object(a['period'])['period_end'] as String,
+                  ).compareTo(DateTime.parse(
+                    object(b['period'])['period_end'] as String,
+                  )));
                 final older = pair.first;
                 final newer = pair.last;
                 final oldPeriod = object(older['period']);
@@ -846,24 +851,26 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                       Text('Risk category · ${older['category']} → ${newer['category']}'),
                     ],
                     const SizedBox(height: 8),
-                    Text('Financial ratio changes', style: Theme.of(context).textTheme.titleSmall),
-                    for (final key in newRatios.keys.toSet().intersection(oldRatios.keys.toSet()))
-                      if (oldRatios[key] is num && newRatios[key] is num)
-                        ListTile(
-                          dense: true,
-                          title: Text(human('$key')),
-                          subtitle: Text('${number(oldRatios[key])} → ${number(newRatios[key])}'),
-                          trailing: Text(number((newRatios[key] as num) - (oldRatios[key] as num))),
-                        ),
-                    Text('SHAP contribution changes', style: Theme.of(context).textTheme.titleSmall),
-                    for (final key in newContributions.keys.toSet().intersection(oldContributions.keys.toSet()))
-                      if (oldContributions[key] is num && newContributions[key] is num)
-                        ListTile(
-                          dense: true,
-                          title: Text(human('$key')),
-                          subtitle: Text('${number(oldContributions[key])} → ${number(newContributions[key])}'),
-                          trailing: Text(number((newContributions[key] as num) - (oldContributions[key] as num))),
-                        ),
+                    if (compatible) ...[
+                      Text('Financial ratio changes', style: Theme.of(context).textTheme.titleSmall),
+                      for (final key in newRatios.keys.toSet().intersection(oldRatios.keys.toSet()))
+                        if (oldRatios[key] is num && newRatios[key] is num)
+                          ListTile(
+                            dense: true,
+                            title: Text(human('$key')),
+                            subtitle: Text('${number(oldRatios[key])} → ${number(newRatios[key])}'),
+                            trailing: Text(number((newRatios[key] as num) - (oldRatios[key] as num))),
+                          ),
+                      Text('SHAP contribution changes', style: Theme.of(context).textTheme.titleSmall),
+                      for (final key in newContributions.keys.toSet().intersection(oldContributions.keys.toSet()))
+                        if (oldContributions[key] is num && newContributions[key] is num)
+                          ListTile(
+                            dense: true,
+                            title: Text(human('$key')),
+                            subtitle: Text('${number(oldContributions[key])} → ${number(newContributions[key])}'),
+                            trailing: Text(number((newContributions[key] as num) - (oldContributions[key] as num))),
+                          ),
+                    ],
                   ],
                 );
               }),
