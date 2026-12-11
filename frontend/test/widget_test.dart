@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sme_distress/api.dart';
+import 'package:sme_distress/design_logic.dart';
 import 'package:sme_distress/main.dart';
 import 'package:sme_distress/pages.dart';
 import 'package:sme_distress/ui.dart';
@@ -41,7 +42,6 @@ class MockApi extends Api {
           'industry': 'Manufacturing',
           'country': 'EG',
           'currency': 'EGP',
-          'size': 'small',
         },
         'latest': null,
       };
@@ -70,6 +70,29 @@ class EmptyResearchApi extends MockApi {
 }
 
 void main() {
+  test('period length is inclusive and flags atypical durations', () {
+    expect(periodLengthDays('2025-01-01', '2025-12-31'), 364);
+    expect(periodLengthIsTypical(364), isTrue);
+    expect(periodLengthIsTypical(200), isFalse);
+    expect(periodLengthDays('bad', '2025-12-31'), isNull);
+  });
+
+  test('client financial checks use the documented tolerance', () {
+    final values = {'total_assets': 1000, 'total_liabilities': 600, 'equity': 398};
+    expect(accountingIdentityMatches(values, unitMultiplier: 1), isTrue);
+    expect(accountingIdentityMatches({...values, 'equity': 990}, unitMultiplier: 1), isFalse);
+    expect(requiredAccountsPresent(values, ['total_assets', 'equity']), isTrue);
+    expect(requiredAccountsPresent(values, ['retained_earnings']), isFalse);
+  });
+
+  test('history compatibility requires version, currency, and basis', () {
+    final a = {'model_id': 'm1', 'period': {'currency': 'EGP', 'basis': 'standalone'}};
+    final b = {'model_id': 'm1', 'period': {'currency': 'EGP', 'basis': 'standalone'}};
+    expect(historyAssessmentsCompatible(a, b), isTrue);
+    expect(historyAssessmentsCompatible(a, {...b, 'model_id': 'm2'}), isFalse);
+    expect(historyAssessmentsCompatible(a, {'model_id': 'm1', 'period': {'currency': 'USD', 'basis': 'standalone'}}), isFalse);
+  });
+
   test('financial display helpers preserve unavailable values', () {
     expect(number(null), 'Unavailable');
     expect(number(-.21), '-0.210');

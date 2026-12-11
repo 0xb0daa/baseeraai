@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'api.dart';
+import 'assessment.dart' show reportDownload;
+import 'design_logic.dart';
 import 'ui.dart';
 
 class AuthPage extends ConsumerStatefulWidget {
@@ -54,8 +56,10 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: navy,
-    body: Center(
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    body: LayoutBuilder(builder: (context, constraints) {
+      final wide = constraints.maxWidth >= 880;
+      final formPanel = Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
@@ -102,7 +106,10 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                           ? AutofillHints.newPassword
                           : AutofillHints.password,
                     ],
-                    decoration: const InputDecoration(labelText: 'Password'),
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      helperText: widget.register ? 'At least 12 characters' : null,
+                    ),
                     validator: (v) =>
                         v!.length < 12 ? 'Use at least 12 characters' : null,
                     onFieldSubmitted: (_) => submit(),
@@ -137,7 +144,27 @@ class _AuthPageState extends ConsumerState<AuthPage> {
           ),
         ),
       ),
-    ),
+    );
+      if (!wide) return ColoredBox(color: navy, child: formPanel);
+      return Row(children: [
+        SizedBox(width: 560, child: ColoredBox(
+          color: navy,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 64, vertical: 56),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Row(children: [Icon(Icons.insights_rounded, color: tealAccent, size: 30), SizedBox(width: 12), Text('BaseeraAI', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700))]),
+              const SizedBox(height: 58),
+              Text(widget.register ? 'Understand financial risk with clarity.' : 'Financial clarity for confident decisions.', style: const TextStyle(color: Colors.white, fontSize: 38, height: 1.16, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 20),
+              const Text('Review financial statements, understand the factors behind each score, and follow changes over time.', style: TextStyle(color: Color(0xFFB4C5D2), fontSize: 17, height: 1.55)),
+              const Spacer(),
+              const Text('Scores are relative risk estimates for decision support. Not validated on Egyptian SMEs.', style: TextStyle(color: Color(0xFFB4C5D2), fontSize: 12, height: 1.5)),
+            ]),
+          ),
+        )),
+        Expanded(child: formPanel),
+      ]);
+    }),
   );
 }
 
@@ -197,6 +224,19 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             ),
           ),
           if (message != null) Notice(message!, error: failed),
+        ],
+      ),
+      Panel(
+        title: 'Session',
+        children: [
+          ListTile(title: const Text('Signed in as'), subtitle: Text('${api.user?['name'] ?? 'Account'}')),
+          ListTile(title: const Text('Email'), subtitle: Text('${api.user?['email'] ?? 'Unavailable'}')),
+          Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
+            icon: const Icon(Icons.logout), label: const Text('Sign out'),
+            onPressed: () async {
+              try { await api.logout(); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e)))); }
+            },
+          )),
         ],
       ),
     ],
@@ -287,6 +327,9 @@ class _CompanyEditorState extends ConsumerState<CompanyEditor> {
                         'country' => 'Country code',
                         _ => 'Currency code',
                       },
+                      helperText: field == 'currency'
+                          ? 'Used as the default for new assessments'
+                          : null,
                     ),
                     validator: (value) {
                       final text = value!.trim();
@@ -465,6 +508,7 @@ class _CompanyPageState extends ConsumerState<CompanyPage> {
     List<Json> rows,
     num? Function(Json) value, {
     bool risk = false,
+    num? threshold,
   }) {
     final points = <FlSpot>[];
     final dates = <String>[];
@@ -485,6 +529,7 @@ class _CompanyPageState extends ConsumerState<CompanyPage> {
       firstDate: dates.firstOrNull,
       lastDate: dates.lastOrNull,
       bounds: risk ? (0, 1) : null,
+      threshold: threshold?.toDouble(),
     );
   }
 
@@ -505,20 +550,20 @@ class _CompanyPageState extends ConsumerState<CompanyPage> {
       return PageFrame(
         title: company['name'] as String,
         subtitle:
-            '${company['industry']} · ${company['country']} · ${company['size']} company',
+            '${company['industry'] ?? 'Industry unavailable'} · ${company['country'] ?? 'Country unavailable'}${company['size'] == null ? '' : ' · ${company['size']} company'}',
         children: [
           Wrap(
             spacing: 10,
             runSpacing: 10,
             children: [
+              OutlinedButton(
+                onPressed: () => context.go('/companies/${widget.id}/history'),
+                child: const Text('Assessment history'),
+              ),
               FilledButton.icon(
                 onPressed: () => context.go('/companies/${widget.id}/new'),
                 icon: const Icon(Icons.add),
                 label: const Text('New assessment'),
-              ),
-              OutlinedButton(
-                onPressed: () => context.go('/companies/${widget.id}/history'),
-                child: const Text('Assessment history'),
               ),
               TextButton(
                 onPressed: () async {
@@ -540,12 +585,18 @@ class _CompanyPageState extends ConsumerState<CompanyPage> {
               else ...[
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: RiskBadge(latest['category'] as String),
+                  child: RiskBadge(latest['category'] as String? ?? 'lower'),
                 ),
-                Text(
-                  'Model risk score ${number(latest['score'])} · Period ending ${object(latest['period'])['period_end']}',
-                ),
-                ...((object(latest['snapshot'])['warnings'] as List).map(
+              ThresholdGauge(score: latest['score'] as num?, threshold: object(latest['snapshot'] ?? const {})['threshold'] as num?),
+              for (final item in {
+                'Period': object(latest['period'] ?? const {})['period_end'],
+                'Currency': object(latest['period'] ?? const {})['currency'],
+                'Assessed': '${latest['created_at'] ?? ''}'.split('T').first,
+              }.entries)
+                ListTile(dense: true, title: Text(item.key), trailing: Text('${item.value ?? 'Unavailable'}')),
+              if (latest['input_method'] is String)
+                ListTile(dense: true, title: const Text('Input'), trailing: Text(latest['input_method'] as String)),
+                ...(((object(latest['snapshot'] ?? const {})['warnings'] as List?) ?? const []).map(
                   (item) => Notice('$item'),
                 )),
                 Align(
@@ -554,6 +605,11 @@ class _CompanyPageState extends ConsumerState<CompanyPage> {
                     onPressed: () => context.go('/assessments/${latest['id']}'),
                     child: const Text('Open assessment'),
                   ),
+                ),
+                TextButton.icon(
+                  icon: const Icon(Icons.download_outlined),
+                  label: const Text('Download PDF report'),
+                  onPressed: () => reportDownload(context, ref.read(apiProvider), latest['id'] as String),
                 ),
               ],
               Text(
@@ -572,16 +628,16 @@ class _CompanyPageState extends ConsumerState<CompanyPage> {
                   'sales',
                   'net_income',
                 ])
-                  if (object(object(latest['snapshot'])['normalized'])[key] !=
+                  if (object(object(latest['snapshot'] ?? const {})['normalized'] ?? const {})[key] !=
                       null)
                     Text(
-                      '${human(key)} · ${number(object(object(latest['snapshot'])['normalized'])[key], 2)} ${object(latest['period'])['currency']}',
+                      '${human(key)} · ${number(object(object(latest['snapshot'] ?? const {})['normalized'] ?? const {})[key], 2)} ${object(latest['period'] ?? const {})['currency']}',
                     ),
               ],
             ),
           Panel(
-            title: 'Risk over time',
-            children: [
+            title: 'Score over time',
+              children: [
               trend(
                 comparable(risk, [
                   'currency',
@@ -589,9 +645,16 @@ class _CompanyPageState extends ConsumerState<CompanyPage> {
                 ], model: risk.lastOrNull?['model_id'] as String?),
                 (row) => row['score'] as num?,
                 risk: true,
+                  threshold: object(latest?['snapshot'] ?? const {})['threshold'] as num?,
               ),
+                const Wrap(spacing: 18, children: [Text('● Higher than threshold', style: TextStyle(color: rust)), Text('● At or below threshold', style: TextStyle(color: teal))]),
             ],
           ),
+          if (latest?['explanation'] is Map && object(latest?['explanation'])['contributions'] is List)
+            Panel(title: 'Top drivers', children: [
+              for (final row in objects(object(latest!['explanation'])['contributions']).take(5))
+                DivergingBar(label: '${row['label']}', value: row['contribution'] as num, maximum: objects(object(latest!['explanation'])['contributions']).fold<double>(0, (m, r) => (r['contribution'] as num).abs() > m ? (r['contribution'] as num).abs().toDouble() : m)),
+            ]),
           Panel(
             title: 'Financial trends',
             children: [
@@ -625,7 +688,7 @@ class _CompanyPageState extends ConsumerState<CompanyPage> {
             Panel(
               title: 'Recent assessments',
               children: [
-                for (final row in objects(dashboard['recent']))
+                for (final row in objects(dashboard['recent'] ?? const []))
                   ListTile(
                     title: Text(object(row['period'])['period_end'] as String),
                     subtitle: Text('Model risk score ${number(row['score'])}'),
@@ -755,21 +818,37 @@ class _ResearchPageState extends ConsumerState<ResearchPage> {
           final candidate = compared[selected];
           final metrics = object(candidate['test']);
           final curves = object(candidate['curves']);
-          if (curves[plot] is! List || (curves[plot] as List).isEmpty) {
-            return const Notice('The selected research chart has no available points.', error: true);
+          List<FlSpot> curvePoints(String key) {
+            final rows = curves[key];
+            if (rows is! List) return [];
+            return rows
+                .map(
+                  (p) => FlSpot(
+                    ((p as List).first as num).toDouble(),
+                    (p.last as num).toDouble(),
+                  ),
+                )
+                .toList();
           }
-          final points = (curves[plot] as List)
-              .map(
-                (p) => FlSpot(
-                  ((p as List).first as num).toDouble(),
-                  (p.last as num).toDouble(),
-                ),
-              )
-              .toList();
+          final points = curvePoints(plot);
+          final dataset = objects(research['datasets']).where((r) => r['country'] == winner['country']).firstOrNull;
+          final roc = metrics['roc_auc'];
+          final averagePrecision = metrics['average_precision'];
+          final threshold = winner['threshold'];
+          final horizon = dataset?['horizon'];
+          final globalShap = object(winner['global_shap'] ?? const {});
+          final globalShapMax = globalShap.values.whereType<num>().fold<double>(0, (max, value) => value.abs() > max ? value.abs().toDouble() : max);
+          Widget chartCard(String title, String key) => Expanded(child: Panel(title: title, children: [MetricChart(points: curvePoints(key), bounds: (0, 1))]));
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Notice(research['limitations'] as String),
+              Notice(research['limitations'] as String? ?? 'Model limitations are unavailable.'),
+              Wrap(spacing: 10, runSpacing: 10, children: [
+                RatioTile(label: 'ROC AUC', value: roc),
+                RatioTile(label: 'Average precision', value: averagePrecision),
+                RatioTile(label: 'Decision threshold', value: threshold),
+                RatioTile(label: 'Horizon', value: horizon == null ? null : '$horizon years'),
+              ]),
               Panel(
                 title: 'Dataset inventory',
                 children: [
@@ -803,6 +882,7 @@ class _ResearchPageState extends ConsumerState<ResearchPage> {
                       rows: [
                         for (final row in candidates)
                           DataRow(
+                            selected: row['selected'] == true,
                             cells: [
                               for (final key in [
                                 'country',
@@ -847,36 +927,34 @@ class _ResearchPageState extends ConsumerState<ResearchPage> {
                     onChanged: (value) =>
                         setState(() => comparisonIndex = value),
                   ),
+                  if (metrics['confusion_matrix'] is List)
+                    Center(child: Table(defaultColumnWidth: const FixedColumnWidth(100), border: TableBorder.all(color: Theme.of(context).colorScheme.outlineVariant), children: [
+                      for (final row in metrics['confusion_matrix'] as List)
+                        TableRow(children: [for (final cell in row as List) Padding(padding: const EdgeInsets.all(12), child: Text('$cell', textAlign: TextAlign.center))]),
+                    ])),
                   Text(
-                    'Confusion matrix [TN, FP], [FN, TP] · ${metrics['confusion_matrix']}',
+                    'Average precision 95% interval · ${((winner['average_precision_ci95_stratified'] as List?) ?? const []).map(number).join(' to ')}',
                   ),
-                  Text(
-                    'Average precision 95% interval · ${(winner['average_precision_ci95_stratified'] as List).map(number).join(' to ')}',
-                  ),
-                  DropdownButton<String>(
-                    value: plot,
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'pr',
-                        child: Text('Precision vs recall'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'roc',
-                        child: Text('True vs false positive rate'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'calibration',
-                        child: Text('Observed fraction vs score'),
-                      ),
-                    ],
-                    onChanged: (value) => setState(() => plot = value!),
-                  ),
-                  MetricChart(points: points, bounds: (0, 1)),
-                  for (final item in object(winner['global_shap']).entries)
-                    ListTile(
-                      title: Text(human(item.key)),
-                      trailing: Text(number(item.value)),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final entry in {'Precision': metrics['precision'], 'Recall': metrics['recall'], 'Specificity': metrics['specificity'], 'Brier score': metrics['brier']}.entries)
+                      RatioTile(label: entry.key, value: entry.value),
+                  ]),
+                  if (MediaQuery.sizeOf(context).width >= 880)
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [chartCard('ROC curve', 'roc'), const SizedBox(width: 8), chartCard('Precision–recall curve', 'pr'), const SizedBox(width: 8), chartCard('Calibration curve', 'calibration')])
+                  else ...[
+                    DropdownButton<String>(
+                      value: plot,
+                      items: const [
+                        DropdownMenuItem(value: 'pr', child: Text('Precision vs recall')),
+                        DropdownMenuItem(value: 'roc', child: Text('True vs false positive rate')),
+                        DropdownMenuItem(value: 'calibration', child: Text('Observed fraction vs score')),
+                      ],
+                      onChanged: (value) => setState(() => plot = value!),
                     ),
+                    MetricChart(points: points, bounds: (0, 1)),
+                  ],
+                  for (final item in globalShap.entries.where((e) => e.value is num))
+                    DivergingBar(label: human(item.key), value: item.value as num, maximum: globalShapMax),
                 ],
               ),
               Panel(

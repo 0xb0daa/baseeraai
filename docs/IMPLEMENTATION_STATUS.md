@@ -1,5 +1,15 @@
 # Implementation status
 
+## Frontend design refresh — 2026-12-11
+
+- Updated `frontend/` toward the supplied BaseeraAI v2 layout: explicit light and dark color schemes, locally bundled Inter regular/semibold/bold fonts, a responsive wide sidebar and narrow navigation, split authentication screen, session panel, assessment stepper and review layout, client-side period/accounting checks, selectable statement methods and candidates, ratio tiles, score gauge, diverging SHAP bars, history comparison, and responsive research charts and tables.
+- Kept the existing API routes and required test copy and field ordering. Company and dashboard UI reads tolerate missing optional fields. Dashboard latest-assessment payloads include explanation contributions, so Top drivers can be shown without a backend change. The dashboard API does not return an `input_method`; the optional Input row is therefore omitted. The assessment snapshot plus `/model/info` expose the fields used for model details, including manifest test metrics when present.
+- Added widget tests for period length, accounting/required-account checks, history compatibility, and the existing mock's company/dashboard payloads without `size`.
+- The Figma file opened to an overview canvas, but individual frame inspection was blocked by its sign-in gate. The implementation used the supplied detailed frame specifications and token values.
+- Verification blocker: Flutter and Dart are not installed or available on PATH in this checkout environment. `flutter --version`, `flutter analyze`, `flutter test`, `flutter test integration_test/journey_test.dart -d chrome`, and `flutter build web --release` each stopped with “The term 'flutter' is not recognized”. The new Flutter tests were not executed; the Chrome journey was not run; the web release and bundled-font loading were not verified.
+- Non-Flutter checks observed: `git diff --check` passed; Python YAML parsing confirmed `pubspec.yaml` declares the Inter family; FontTools opened the three bundled TTF assets. No files under `Dataset/`, `ml/artifacts/`, or backend were changed.
+- Continuation: from `frontend/`, with Flutter 3.38.7 available, run `flutter pub get`, `dart format lib test`, `flutter analyze`, `flutter test`, `flutter test integration_test/journey_test.dart -d chrome`, and `flutter build web --release`; inspect the release's font asset request and update this section with the actual results.
+
 ## Completed stages
 
 - Read the full specification. All six source CSVs were audited, and SHA-256 checks verified that their observed contents match the inventory. Dataset summaries, outlier and missingness figures, preprocessing decisions, canonical ratio definitions, split manifests and the compatibility matrix are in ml/results.
